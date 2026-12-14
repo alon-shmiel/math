@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sound check</title>
+<link rel="stylesheet" href="kids.css">
+<style>
+  body { background: #f4f7fb; color: #2c3e50; padding: 84px 16px 40px; font-size: 18px; -webkit-user-select: text; user-select: text; }
+  .box { max-width: 680px; margin: 0 auto; }
+  h1 { margin: 0 0 12px; font-size: 30px; }
+  .card { background: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button.big { font-family: inherit; font-size: 20px; padding: 12px 20px; border-radius: 14px; border: none; background: #3498db; color: #fff; cursor: pointer; }
+  button.big.green { background: #2ecc71; }
+  .ok { color: #27ae60; font-weight: 700; }
+  .bad { color: #c0392b; font-weight: 700; }
+  #log { font-family: Menlo, monospace; font-size: 14px; white-space: pre-wrap; background: #222; color: #9f9; border-radius: 12px; padding: 10px; min-height: 60px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td { padding: 6px 4px; border-bottom: 1px solid #eee; }
+  td button { font-family: inherit; font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 1px solid #3498db; background: #fff; color: #3498db; cursor: pointer; }
+  tr.chosen td { background: #eafaf1; }
+</style>
+</head>
+<body>
+<button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
+<div class="box">
+  <h1>🔊 Sound check</h1>
+
+  <div class="card">
+    <div class="row">
+      <button class="big" id="beep">🔔 Play a beep</button>
+      <button class="big green" id="hello">🗣️ Say “Hello Tommy”</button>
+    </div>
+    <p style="margin:10px 0 0;font-size:15px;color:#7f8c8d">No beep → check the device volume / mute switch. Beep but no voice → see below.</p>
+  </div>
+
+  <div class="card" id="status"></div>
+
+  <div class="card">
+    <b>English voices on this device</b> – tap “Use” to pick the story teller voice:
+    <table id="voices"></table>
+  </div>
+
+  <div class="card"><b>Log</b><div id="log"></div></div>
+</div>
+
+<script src="kids.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const log = t => { $('log').textContent += t + '\n'; };
+
+function status() {
+  const has = 'speechSynthesis' in window;
+  const voices = has ? speechSynthesis.getVoices() : [];
+  const en = voices.filter(v => /^en/i.test(v.lang));
+  const chosen = has ? Kids.pickVoice('en-US') : null;
+  $('status').innerHTML = `
+    Speech in this browser: ${has ? '<span class="ok">yes</span>' : '<span class="bad">no</span>'}<br>
+    Voices found: <b>${voices.length}</b> (English: ${en.length})<br>
+    Story teller voice: <b>${chosen ? chosen.name : '(device default)'}</b><br>
+    Page opened as: <b>${location.protocol}</b><br>
+    Browser: <span style="font-size:13px">${navigator.userAgent}</span>`;
+  const t = $('voices');
+  t.innerHTML = '';
+  en.forEach(v => {
+    const tr = document.createElement('tr');
+    if (chosen && v.name === chosen.name) tr.className = 'chosen';
+    tr.innerHTML = `<td>${v.name}</td><td>${v.lang}</td><td>${v.localService === false ? 'online' : 'on device'}</td>
+      <td><button data-a="try">▶ Try</button> <button data-a="use">Use</button></td>`;
+    tr.querySelector('[data-a=try]').onclick = () => {
+      speechSynthesis.cancel();
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance('Hello Tommy! Let us go to the zoo.');
+        u.voice = v; u.lang = v.lang; u.rate = 0.9;
+        u.onstart = () => log('▶ ' + v.name + ': started');
+        u.onend = () => log('■ ' + v.name + ': finished');
+        u.onerror = e => log('✖ ' + v.name + ': error ' + e.error);
+        speechSynthesis.speak(u);
+      }, 100);
+    };
+    tr.querySelector('[data-a=use]').onclick = () => {
+      try { localStorage.setItem('kids.voice.en', v.name); } catch (e) {}
+      log('Story teller voice set to ' + v.name);
+      status();
+    };
+    t.appendChild(tr);
+  });
+}
+
+$('beep').onclick = () => { Kids.sfx('ding'); log('beep played'); };
+$('hello').onclick = async () => {
+  log('speaking…');
+  const t0 = performance.now();
+  await Kids.speak('Hello Tommy! Let us go to the zoo.');
+  log('done after ' + Math.round(performance.now() - t0) + ' ms – ' + (Kids.lastSpeech || 'no speech events (the browser stayed silent)'));
+};
+
+status();
+if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', status);
+setTimeout(status, 800);
+</script>
+</body>
+</html>

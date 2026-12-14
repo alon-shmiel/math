@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tommy at the Zoo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kids.css">
+<style>
+  /* sizes follow the screen (width AND height): phones and tablets, upright or sideways */
+  :root {
+    --animal: clamp(64px, min(24vw, 26vh), 210px);
+    --small:  clamp(46px, min(14vw, 15vh), 140px);
+    --choice: clamp(78px, min(25vw, 24vh), 210px);
+    --text:   clamp(20px, min(5.4vw, 5.2vh), 48px);
+  }
+  @media (orientation: portrait) {
+    :root {
+      --animal: clamp(64px, min(36vw, 22vh), 230px);
+      --small:  clamp(46px, min(20vw, 12vh), 150px);
+      --choice: clamp(78px, min(27vw, 18vh), 220px);
+      --text:   clamp(20px, min(6.2vw, 3.6vh), 48px);
+    }
+  }
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; background: #8fd3ff; color: #2c3e50; height: 100vh; height: 100dvh; }
+
+  #top { height: 84px; flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  @media (orientation: landscape) and (max-height: 600px) {
+    /* sideways phone: the dots float over the scene to leave room for the animals */
+    #top { position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 40; pointer-events: none; }
+  }
+  #progress { display: flex; gap: 8px; align-items: center; }
+  #progress .dot { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.6); font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  #progress .dot.done { background: #2ecc71; }
+  #progress .dot.now { background: #f1c40f; transform: scale(1.3); }
+  #repeat { position: fixed; top: 10px; right: 10px; z-index: 500; }
+
+  /* Scene */
+  #scene {
+    flex: 1; position: relative; overflow: hidden;
+    transition: background 1s;
+  }
+  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; }
+  .deco { position: absolute; font-size: clamp(30px, min(9vw, 8vh), 80px); pointer-events: none; }
+  #actors {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+    gap: 10px; padding: 0 clamp(10px, 6vw, 70px) 4%; box-sizing: border-box;
+    align-content: center;
+  }
+  .actor {
+    font-size: var(--animal); line-height: 1; cursor: pointer; position: relative;
+    filter: drop-shadow(0 10px 6px rgba(0,0,0,.25));
+    animation: kids-pop-in .6s both, idle 2.4s ease-in-out .6s infinite;
+  }
+  .actor.small { font-size: var(--small); }
+  .actor.mirror { transform: scaleX(-1); }
+  @keyframes idle { 0%,100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+  .actor .count-badge {
+    position: absolute; top: -10px; right: -10px;
+    width: 46px; height: 46px; border-radius: 50%;
+    background: #e74c3c; color: #fff; font-size: 28px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    animation: kids-pop-in .4s both;
+    font-family: var(--kid-font);
+  }
+  .actor.mirror .count-badge { transform: scaleX(-1); }
+  .actor.dim { opacity: .35; }
+  .actor.jump { animation: jump .55s ease-out; }
+  @keyframes jump { 40% { translate: 0 -90px; } 100% { translate: 0 0; } }
+
+  .choice {
+    width: var(--choice); height: var(--choice); font-size: calc(var(--choice) * 0.64); border-radius: calc(var(--choice) * 0.18);
+    background: rgba(255,255,255,.85); display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 0 rgba(0,0,0,.12); cursor: pointer; margin: 8px;
+    animation: kids-pop-in .5s both;
+    position: relative;
+  }
+  .choice.right { background: #c8f7c5; outline: 6px solid #2ecc71; }
+  .choice.wrong { opacity: .35; }
+  .bus-choice { width: calc(var(--choice) * 1.2); height: calc(var(--choice) * 0.9); flex-direction: column; }
+  .bus-choice .bus-num { background: #111; color: #ffb300; font-family: 'Courier New', monospace; font-weight: 700; font-size: calc(var(--choice) * 0.26); padding: 0 12px; border-radius: 8px; margin-bottom: -6px; z-index: 2; }
+  .bus-choice .bus-emoji { font-size: calc(var(--choice) * 0.56); line-height: 1; }
+
+  #tommy {
+    position: absolute; bottom: 4%; left: 12px; font-size: clamp(40px, min(12vw, 11vh), 96px);
+    transition: left 1.6s linear; z-index: 5; pointer-events: none;
+    filter: drop-shadow(0 6px 4px rgba(0,0,0,.25));
+  }
+  #tommy.walking { animation: walk .4s ease-in-out infinite; }
+  @keyframes walk { 50% { translate: 0 -8px; } }
+
+  /* Story box */
+  #story {
+    flex: none; min-height: calc(var(--text) * 3.4); background: #fffdf5;
+    border-top: 6px solid #f6c453;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 8px 16px 12px; box-sizing: border-box; gap: 4px;
+  }
+  .sentence { font-size: var(--text); font-weight: 700; line-height: 1.3; text-align: center; }
+  .sentence .w { display: inline-block; padding: 0 5px; border-radius: 10px; cursor: pointer; transition: background .15s, transform .15s; }
+  .sentence .w.on { background: #ffe066; transform: scale(1.12); }
+  .sentence .w.read { color: #2c3e50; }
+  .sentence .w.key { color: #e67e22; }
+  .prompt { font-size: calc(var(--text) * 0.78); color: #8e44ad; font-weight: 700; text-align: center; }
+
+  #next {
+    position: absolute; right: 14px; bottom: 14px; z-index: 50;
+    width: clamp(64px, min(14vw, 14vh), 110px); height: clamp(64px, min(14vw, 14vh), 110px); border-radius: 50%; border: none;
+    background: #2ecc71; color: #fff; font-size: clamp(30px, min(7vw, 7vh), 54px); cursor: pointer;
+    box-shadow: 0 7px 0 #1e9e55; display: none; padding-left: 8px;
+  }
+  #next.show { display: block; animation: kids-pulse 1.2s infinite; }
+
+</style>
+</head>
+<body>
+<button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
+<button id="repeat" class="kids-round-btn" aria-label="Read again">🔊</button>
+
+<div id="top"><div id="progress"></div></div>
+<div id="scene">
+  <div class="ground" id="ground"></div>
+  <div id="decos"></div>
+  <div id="actors"></div>
+  <div id="tommy">🧒</div>
+  <button id="next" aria-label="Next">▶</button>
+</div>
+<div id="story"></div>
+
+<script src="kids.js"></script>
+<script>
+/* ---------- Story content ----------
+   Each animal: sentences to read, the challenge, and its look.
+   Challenge types: find (tap the right animal), feed (tap the right food),
+                    count (tap each animal), jump (tap to make it jump and count). */
+const ANIMALS = [
+  { id: 'lion', e: '🦁', sound: 'Roar!', land: 'savanna',
+    lines: ['This is a big lion.', 'The lion says roar!'],
+    challenge: { type: 'find', prompt: 'Where is the lion?', options: ['🦁', '🐮', '🐷'] } },
+  { id: 'monkey', e: '🐒', sound: 'Ooh ooh ah ah!', land: 'jungle',
+    lines: ['The monkey is in the tree.', 'He likes yellow bananas.'],
+    challenge: { type: 'feed', prompt: 'Give the monkey a banana!', options: ['🍌', '🥕', '🐟'], answer: '🍌', done: 'Yum! The monkey eats the banana.' } },
+  { id: 'elephant', e: '🐘', sound: 'Pawoo!', land: 'savanna',
+    lines: ['The elephant is very big.', 'It has a long trunk.'],
+    challenge: { type: 'count', n: 3, prompt: 'Count the elephants!' } },
+  { id: 'giraffe', e: '🦒', sound: 'Munch munch!', land: 'savanna',
+    lines: ['The giraffe has a long neck.', 'It eats green leaves.'],
+    challenge: { type: 'feed', prompt: 'Give the giraffe green leaves!', options: ['🍦', '🌿', '🍕'], answer: '🌿', done: 'Munch munch! The giraffe eats the leaves.' } },
+  { id: 'penguin', e: '🐧', sound: 'Squawk!', land: 'ice',
+    lines: ['Look at the penguins!', 'They swim in cold water.'],
+    challenge: { type: 'count', n: 4, prompt: 'How many penguins? Tap and count!' } },
+  { id: 'zebra', e: '🦓', sound: 'Neigh!', land: 'savanna',
+    lines: ['The zebra has stripes.', 'Black and white stripes!'],
+    challenge: { type: 'find', prompt: 'Where is the zebra?', options: ['🐴', '🦓', '🦒'] } },
+  { id: 'bear', e: '🐻', sound: 'Grrr!', land: 'forest',
+    lines: ['The brown bear is hungry.', 'The bear wants some honey.'],
+    challenge: { type: 'feed', prompt: 'Give the bear some honey!', options: ['🍯', '🥦', '🧦'], answer: '🍯', done: 'Yummy honey! Thank you, Tommy.' } },
+  { id: 'kangaroo', e: '🦘', sound: 'Boing!', land: 'savanna',
+    lines: ['The kangaroo can jump high.', 'Jump, jump, jump!'],
+    challenge: { type: 'jump', n: 3, prompt: 'Tap the kangaroo to jump three times!' } },
+  { id: 'turtle', e: '🐢', sound: 'Hello!', land: 'pond',
+    lines: ['The turtle is very slow.', 'It lives near the water.'],
+    challenge: { type: 'count', n: 2, prompt: 'Count the turtles!' } },
+  { id: 'flamingo', e: '🦩', sound: 'Honk!', land: 'pond',
+    lines: ['The flamingo is pink.', 'It stands on one leg.'],
+    challenge: { type: 'find', prompt: 'Where is the pink flamingo?', options: ['🦆', '🦩', '🐔'] } },
+  { id: 'crocodile', e: '🐊', sound: 'Snap snap!', land: 'pond',
+    lines: ['The crocodile is green.', 'It has many teeth. Snap!'],
+    challenge: { type: 'count', n: 5, prompt: 'Count the crocodiles!' } },
+  { id: 'rabbit', e: '🐇', sound: 'Hop hop!', land: 'forest',
+    lines: ['The little rabbit hops.', 'It eats an orange carrot.'],
+    challenge: { type: 'feed', prompt: 'Give the rabbit a carrot!', options: ['🥕', '🍩', '🧸'], answer: '🥕', done: 'Crunch crunch! The rabbit loves carrots.' } },
+];
+
+const LANDS = {
+  savanna: { sky: 'linear-gradient(#ffd59e, #ffeccc)', ground: 'linear-gradient(#e8c170, #d4a24c)', deco: ['🌳', '🌾', '🪨'] },
+  jungle:  { sky: 'linear-gradient(#a8e6a1, #dff7d8)', ground: 'linear-gradient(#5fbf4a, #3e9e33)', deco: ['🌴', '🌿', '🌳'] },
+  ice:     { sky: 'linear-gradient(#cdefff, #f2fbff)', ground: 'linear-gradient(#ffffff, #d6eefc)', deco: ['🧊', '❄️', '🏔️'] },
+  forest:  { sky: 'linear-gradient(#b8e2b0, #eaf8e4)', ground: 'linear-gradient(#7fb34a, #5d8f33)', deco: ['🌲', '🍄', '🌲'] },
+  pond:    { sky: 'linear-gradient(#bde7ff, #e8f7ff)', ground: 'linear-gradient(#4fb3e8, #2b8fc7)', deco: ['🌾', '🪷', '🌿'] },
+  road:    { sky: 'linear-gradient(#9fd9ff, #e1f4ff)', ground: 'linear-gradient(#6b6b6b, #4a4a4a)', deco: ['🏙️', '🌳', '🚏'] },
+};
+
+const NUM_WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const ANIMALS_PER_VISIT = 5;
+
+// ---------- engine ----------
+const $ = id => document.getElementById(id);
+let token = 0;          // changes when we move on, so old async steps stop
+let lastRead = null;    // for the 🔊 button
+let nextResolver = null;
+
+function setLand(name) {
+  const L = LANDS[name];
+  $('scene').style.background = L.sky;
+  $('ground').style.background = L.ground;
+  const d = $('decos');
+  d.innerHTML = '';
+  const spots = [[4, 18], [80, 12], [88, 52], [8, 58], [60, 6]];
+  spots.forEach((p, i) => {
+    const s = document.createElement('div');
+    s.className = 'deco';
+    s.textContent = L.deco[i % L.deco.length];
+    s.style.left = p[0] + '%';
+    s.style.top = p[1] + '%';
+    d.appendChild(s);
+  });
+}
+
+function setProgress(i, total) {
+  const p = $('progress');
+  p.innerHTML = '';
+  for (let k = 0; k < total; k++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (k < i ? ' done' : k === i ? ' now' : '');
+    p.appendChild(d);
+  }
+}
+
+// Build a sentence with tappable words
+function sentenceEl(text, keyWord) {
+  const el = document.createElement('div');
+  el.className = 'sentence';
+  let idx = 0;
+  text.split(' ').forEach(word => {
+    const span = document.createElement('span');
+    span.className = 'w';
+    span.textContent = word;
+    span.dataset.start = idx;
+    const clean = word.toLowerCase().replace(/[^a-z]/g, '');
+    if (keyWord && clean.startsWith(keyWord)) span.classList.add('key');
+    span.onclick = (e) => {
+      e.stopPropagation();
+      highlightOnly(el, span);
+      Kids.speak(clean || word, { rate: 0.8 });
+    };
+    el.appendChild(span);
+    el.appendChild(document.createTextNode(' '));
+    idx += word.length + 1;
+  });
+  return el;
+}
+
+function highlightOnly(el, span) {
+  el.querySelectorAll('.w').forEach(w => w.classList.remove('on'));
+  if (span) span.classList.add('on');
+}
+
+// Read one sentence aloud, lighting up each word as it is spoken
+async function readSentence(el, text, myToken) {
+  const spans = [...el.querySelectorAll('.w')];
+  let gotBoundary = false;
+  let timerIdx = 0;
+  const perWord = 430 / 0.8;
+  const timer = setInterval(() => {
+    if (gotBoundary || timerIdx >= spans.length) return;
+    highlightOnly(el, spans[timerIdx++]);
+  }, perWord);
+  highlightOnly(el, spans[0]);
+  timerIdx = 1;
+  await Kids.speak(text, {
+    rate: 0.8,
+    onWord: (ci) => {
+      gotBoundary = true;
+      let cur = spans[0];
+      spans.forEach(s => { if (+s.dataset.start <= ci) cur = s; });
+      highlightOnly(el, cur);
+    }
+  });
+  clearInterval(timer);
+  if (myToken === token) highlightOnly(el, null);
+}
+
+async function readLines(lines, keyWord, myToken) {
+  const box = $('story');
+  box.innerHTML = '';
+  const els = lines.map(t => { const e = sentenceEl(t, keyWord); box.appendChild(e); return e; });
+  lastRead = { lines, els };
+  for (let i = 0; i < lines.length; i++) {
+    if (myToken !== token) return;
+    await readSentence(els[i], lines[i], myToken);
+    await Kids.wait(250);
+  }
+}
+
+function showPrompt(text) {
+  const p = document.createElement('div');
+  p.className = 'prompt';
+  p.textContent = '👉 ' + text;
+  $('story').appendChild(p);
+  lastRead = lastRead || {};
+  lastRead.prompt = text;
+  return Kids.speak(text, { rate: 0.85 });
+}
+
+$('repeat').onclick = async () => {
+  if (!lastRead || !lastRead.lines) return;
+  const myToken = token;
+  for (let i = 0; i < lastRead.lines.length; i++) {
+    await readSentence(lastRead.els[i], lastRead.lines[i], myToken);
+    if (myToken !== token) return;
+  }
+  if (lastRead.prompt) Kids.speak(lastRead.prompt, { rate: 0.85 });
+};
+
+function waitNext() {
+  $('next').classList.add('show');
+  return new Promise(r => { nextResolver = r; });
+}
+$('next').onclick = () => {
+  $('next').classList.remove('show');
+  Kids.sfx('tap');
+  if (nextResolver) { const r = nextResolver; nextResolver = null; r(); }
+};
+
+async function walkTommy() {
+  const t = $('tommy');
+  t.classList.add('walking');
+  t.style.transition = 'left 1.6s linear';
+  t.style.left = 'calc(100% - 90px)';
+  for (let i = 0; i < 6; i++) { setTimeout(() => Kids.sfx('step'), i * 260); }
+  await Kids.wait(1700);
+  t.style.transition = 'none';
+  t.style.left = '-100px';
+  t.offsetHeight;
+  t.style.transition = 'left 1s ease-out';
+  t.style.left = '12px';
+  await Kids.wait(1000);
+  t.classList.remove('walking');
+}
+
+function actor(emoji, cls) {
+  const a = document.createElement('div');
+  a.className = 'actor' + (cls ? ' ' + cls : '');
+  a.textContent = emoji;
+  return a;
+}
+
+// ---------- challenges ----------
+function challengeFind(an, myToken) {
+  return new Promise(async resolve => {
+    const box = $('actors');
+    box.innerHTML = '';
+    const opts = Kids.shuffle(an.challenge.options);
+    opts.forEach(o => {
+      const c = document.createElement('div');
+      c.className = 'choice';
+      c.textContent = o;
+      c.onclick = async () => {
+        if (c.classList.contains('wrong') || box.dataset.done) return;
+        if (o === an.e) {
+          box.dataset.done = '1';
+          c.classList.add('right');
+          Kids.sfx('ding');
+          Kids.confetti(['⭐', an.e, '✨']);
+          await Kids.speak(`Yes! That is the ${an.id}! ${an.sound}`, { rate: 0.85 });
+          resolve();
+        } else {
+          c.classList.add('wrong', 'kids-shake');
+          Kids.sfx('wrong');
+          Kids.speak('Oops! Try again.', { rate: 0.9 });
+        }
+      };
+      box.appendChild(c);
+    });
+    delete box.dataset.done;
+    await showPrompt(an.challenge.prompt);
+  });
+}
+
+function challengeFeed(an, myToken) {
+  return new Promise(async resolve => {
+    const box = $('actors');
+    box.innerHTML = '';
+    const animal = actor(an.e);
+    box.appendChild(animal);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:center;width:100%';
+    Kids.shuffle(an.challenge.options).forEach(o => {
+      const c = document.createElement('div');
+      c.className = 'choice';
+      c.textContent = o;
+      c.onclick = async () => {
+        if (c.classList.contains('wrong') || row.dataset.done) return;
+        if (o === an.challenge.answer) {
+          row.dataset.done = '1';
+          c.classList.add('right');
+          // fly the food to the animal
+          const a = animal.getBoundingClientRect(), b = c.getBoundingClientRect();
+          c.style.transition = 'transform .8s ease-in, opacity .8s';
+          c.style.transform = `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(.3)`;
+          c.style.opacity = '0';
+          Kids.sfx('whoosh');
+          await Kids.wait(800);
+          animal.classList.add('kids-wiggle');
+          Kids.sfx('ding');
+          Kids.confetti(['❤️', '⭐', an.e]);
+          await Kids.speak(an.challenge.done, { rate: 0.85 });
+          resolve();
+        } else {
+          c.classList.add('wrong', 'kids-shake');
+          Kids.sfx('wrong');
+          Kids.speak(`No no! The ${an.id} doesn't eat that. Try again!`, { rate: 0.9 });
+        }
+      };
+      row.appendChild(c);
+    });
+    box.appendChild(row);
+    await showPrompt(an.challenge.prompt);
+  });
+}
+
+function challengeCount(an, myToken) {
+  return new Promise(async resolve => {
+    const box = $('actors');
+    box.innerHTML = '';
+    const n = an.challenge.n;
+    let counted = 0;
+    for (let i = 0; i < n; i++) {
+      const a = actor(an.e, 'small');
+      a.style.animationDelay = (i * 0.12) + 's, ' + (0.6 + i * 0.2) + 's';
+      a.onclick = async () => {
+        if (a.dataset.counted) return;
+        a.dataset.counted = '1';
+        counted++;
+        const badge = document.createElement('div');
+        badge.className = 'count-badge';
+        badge.textContent = counted;
+        a.appendChild(badge);
+        Kids.sfx('pop');
+        if (counted < n) {
+          Kids.speak(NUM_WORDS[counted], { rate: 0.9 });
+        } else {
+          await Kids.speak(NUM_WORDS[counted], { rate: 0.9 });
+          Kids.sfx('tada');
+          Kids.confetti(['⭐', an.e, '🎉']);
+          const plural = n === 1 ? an.id : (an.id + 's');
+          await Kids.speak(`${NUM_WORDS[n]} ${plural}! Great counting, Tommy!`, { rate: 0.85 });
+          resolve();
+        }
+      };
+      box.appendChild(a);
+    }
+    await showPrompt(an.challenge.prompt);
+  });
+}
+
+function challengeJump(an, myToken) {
+  return new Promise(async resolve => {
+    const box = $('actors');
+    box.innerHTML = '';
+    const a = actor(an.e);
+    let jumps = 0;
+    const n = an.challenge.n;
+    let busy = false;
+    a.onclick = async () => {
+      if (busy || jumps >= n) return;
+      busy = true;
+      jumps++;
+      a.classList.remove('jump'); a.offsetHeight; a.classList.add('jump');
+      Kids.sfx('pop');
+      await Kids.speak(NUM_WORDS[jumps], { rate: 0.9 });
+      busy = false;
+      if (jumps === n) {
+        Kids.sfx('tada');
+        Kids.confetti(['⭐', an.e]);
+        await Kids.speak(`${NUM_WORDS[n]} big jumps! Boing boing boing!`, { rate: 0.85 });
+        resolve();
+      }
+    };
+    box.appendChild(a);
+    await showPrompt(an.challenge.prompt);
+  });
+}
+
+// ---------- bus scenes (Tommy loves bus numbers!) ----------
+async function busScene(myToken, going) {
+  setLand('road');
+  const busNum = Kids.rand(2, 30);
+  const box = $('actors');
+  box.innerHTML = '';
+  const lines = going
+    ? [`Tommy goes to the zoo.`, `He takes bus number ${busNum}.`]
+    : [`Bye bye, zoo!`, `Tommy goes home on bus number ${busNum}.`];
+  await readLines(lines, 'bus', myToken);
+  if (myToken !== token) return;
+
+  await new Promise(async resolve => {
+    let nums = new Set([busNum]);
+    while (nums.size < 3) nums.add(Kids.rand(2, 30));
+    Kids.shuffle([...nums]).forEach(n => {
+      const c = document.createElement('div');
+      c.className = 'choice bus-choice';
+      c.innerHTML = `<div class="bus-num">${n}</div><div class="bus-emoji">🚌</div>`;
+      c.onclick = async () => {
+        if (c.classList.contains('wrong') || box.dataset.done) return;
+        if (n === busNum) {
+          box.dataset.done = '1';
+          c.classList.add('right');
+          Kids.sfx('beep');
+          Kids.confetti(['🚌', '⭐', '✨']);
+          await Kids.speak(`Yes! Bus number ${busNum}. Beep beep!`, { rate: 0.85 });
+          // drive away
+          c.style.transition = 'transform 1.2s ease-in';
+          c.style.transform = 'translateX(120vw)';
+          Kids.sfx('whoosh');
+          await Kids.wait(1000);
+          resolve();
+        } else {
+          c.classList.add('wrong', 'kids-shake');
+          Kids.sfx('wrong');
+          Kids.speak(`That is bus number ${n}. Find bus number ${busNum}!`, { rate: 0.9 });
+        }
+      };
+      box.appendChild(c);
+    });
+    delete box.dataset.done;
+    await showPrompt(`Find bus number ${busNum}!`);
+  });
+}
+
+// ---------- main story ----------
+async function visit() {
+  const myToken = ++token;
+  const animals = Kids.shuffle(ANIMALS).slice(0, ANIMALS_PER_VISIT);
+  const total = animals.length + 2;
+
+  setProgress(0, total);
+  await busScene(myToken, true);
+  if (myToken !== token) return;
+
+  for (let i = 0; i < animals.length; i++) {
+    const an = animals[i];
+    setProgress(i + 1, total);
+    await walkTommy();
+    if (myToken !== token) return;
+    setLand(an.land);
+    const box = $('actors');
+    box.innerHTML = '';
+    const a = actor(an.e);
+    a.onclick = () => { a.classList.remove('kids-wiggle'); a.offsetHeight; a.classList.add('kids-wiggle'); Kids.speak(an.sound, { pitch: 1.3 }); };
+    box.appendChild(a);
+    Kids.sfx('pop');
+
+    await readLines(an.lines, an.id, myToken);
+    if (myToken !== token) return;
+
+    const type = an.challenge.type;
+    if (type === 'find') await challengeFind(an, myToken);
+    else if (type === 'feed') await challengeFeed(an, myToken);
+    else if (type === 'count') await challengeCount(an, myToken);
+    else if (type === 'jump') await challengeJump(an, myToken);
+    if (myToken !== token) return;
+
+    await waitNext();
+    if (myToken !== token) return;
+  }
+
+  setProgress(total - 1, total);
+  await walkTommy();
+  await busScene(myToken, false);
+  if (myToken !== token) return;
+
+  setProgress(total, total);
+  $('actors').innerHTML = '<div class="actor">🏠</div>';
+  await readLines(['What a fun day at the zoo!', 'Good night, animals!'], null, myToken);
+  Kids.sfx('tada');
+  Kids.confetti(['🦁', '🐘', '🐧', '🦒', '⭐', '🎉']);
+  await waitNext();
+  visit();
+}
+
+Kids.startGate({ title: 'Tommy at the Zoo', emoji: '🦁', color: 'linear-gradient(160deg,#a8e063,#56ab2f)', onStart: visit });
+</script>
+</body>
+</html>
