@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Car Logo Scramble</title>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <link rel="stylesheet" href="kids.css">
     <style>
         * {
             box-sizing: border-box;
@@ -18,15 +19,17 @@
             justify-content: center;
             background-color: #f4f7f6;
             margin: 0;
-            padding: 20px;
+            padding: 10px;
             min-height: 100vh;
-            touch-action: none;
+            --tile: clamp(52px, min(17vw, 14vh), 110px);
+            touch-action: manipulation;
         }
 
         #game-container {
+            margin-top: 70px;
             position: relative;
             background: white;
-            padding: 40px;
+            padding: clamp(12px, 3vw, 40px);
             border-radius: 30px;
             box-shadow: 0 15px 40px rgba(0,0,0,0.15);
             text-align: center;
@@ -59,6 +62,10 @@
             cursor: pointer;
         }
 
+        @media (orientation: landscape) and (max-height: 600px) {
+            #game-container { margin-top: 0; max-width: calc(100vw - 170px); }
+            #car-image { height: 22vh; }
+        }
         .nav-btn {
             background-color: #6c757d;
             color: white;
@@ -77,24 +84,24 @@
 
         #car-image {
             width: 100%;
-            height: 200px;
+            height: clamp(80px, 24vh, 260px);
             object-fit: contain;
-            margin-bottom: 40px;
+            margin-bottom: clamp(8px, 3vh, 40px);
         }
 
         .slots-row {
             display: flex;
             justify-content: center;
-            gap: 20px;
-            margin-bottom: 60px;
-            min-height: 120px;
+            gap: clamp(8px, 2vw, 20px);
+            margin-bottom: clamp(12px, 4vh, 60px);
+            min-height: calc(var(--tile) * 1.15);
             flex-wrap: wrap;
             width: 100%;
         }
 
         .slot {
-            width: 100px;
-            height: 110px;
+            width: var(--tile);
+            height: calc(var(--tile) * 1.1);
             border-bottom: 8px solid #adb5bd;
             display: flex;
             align-items: center;
@@ -105,7 +112,7 @@
         .slot::before {
             content: attr(data-hint);
             position: absolute;
-            font-size: 50px;
+            font-size: calc(var(--tile) * 0.5);
             font-weight: bold;
             color: #e9ecef;
             display: none;
@@ -119,24 +126,24 @@
         .letters-pool {
             display: flex;
             justify-content: center;
-            gap: 20px;
-            padding: 40px;
+            gap: clamp(8px, 2vw, 20px);
+            padding: clamp(10px, 3vh, 40px);
             background: #f8f9fa;
             border-radius: 25px;
-            min-height: 120px;
+            min-height: calc(var(--tile) * 1.2);
             flex-wrap: wrap;
             width: 100%;
         }
 
         .letter-tile {
-            width: 100px;
-            height: 100px;
+            width: var(--tile);
+            height: var(--tile);
             background-color: #007bff;
             color: white;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 55px;
+            font-size: calc(var(--tile) * 0.55);
             font-weight: bold;
             border-radius: 15px;
             cursor: grab;
@@ -145,7 +152,7 @@
         }
 
         #status {
-            margin-top: 30px;
+            margin-top: 10px;
             height: 40px;
             font-size: 28px;
             font-weight: bold;
@@ -155,6 +162,7 @@
 </head>
 <body id="body-tag">
 
+<button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
 <div id="game-container">
     <div id="top-bar">
         <button class="nav-btn" id="prev-btn" onclick="changeLevel(-1)">← Prev</button>
@@ -174,18 +182,20 @@
     </div>
 </div>
 
+<script src="kids.js"></script>
 <script>
     const cars = [
-        { name: 'AUDI', img: 'logos/audi.png' },
-        { name: 'RAM', img: 'logos/ram.png' },
-        { name: 'OPEL', img: 'logos/opel.png' },
-        { name: 'SEAT', img: 'logos/seat.png' },
-        { name: 'LADA', img: 'logos/lada.png' },
-        { name: 'BMW', img: 'logos/bmw.png' },
+        { name: 'AUDI', say: 'Audi', img: 'logos/small/audi.png' },
+        { name: 'RAM', say: 'Ram', img: 'logos/small/ram.png' },
+        { name: 'OPEL', say: 'Opel', img: 'logos/small/opel.png' },
+        { name: 'SEAT', say: 'Seat', img: 'logos/small/seat.png' },
+        { name: 'LADA', say: 'Lada', img: 'logos/small/lada.png' },
+        { name: 'BMW', say: 'B M W', img: 'logos/small/bmw.png' },
     ];
 
     let currentIndex = 0;
     let currentCarObj = null;
+    let solved = false;
 
     function applySavedPrefs() {
         const hintPref = localStorage.getItem('carGameShowHints') === 'true';
@@ -208,6 +218,7 @@
 
     function loadLevel() {
         currentCarObj = cars[currentIndex];
+        solved = false;
         
         const slotsContainer = document.getElementById('slots-container');
         const pool = document.getElementById('pool');
@@ -230,6 +241,8 @@
                 group: 'carLetters',
                 animation: 150,
                 onAdd: function (evt) {
+                    Kids.sfx('pop');
+                    Kids.speak(evt.item.innerText, { rate: 0.9 });
                     if (evt.to.children.length > 1) {
                         const newItem = evt.item;
                         const oldItem = Array.from(evt.to.children).find(el => el !== newItem);
@@ -282,20 +295,23 @@
             }
         });
 
-        if (filled === currentCarObj.name.length && guess === currentCarObj.name) {
-            document.getElementById('status').innerText = "Correct!";
-            setTimeout(() => {
-                if (currentIndex < cars.length - 1) {
-                    changeLevel(1);
-                } else {
-                    document.getElementById('status').innerText = "All Logos Completed!";
-                }
-            }, 1500);
+        if (!solved && filled === currentCarObj.name.length && guess === currentCarObj.name) {
+            solved = true; // moving tiles again used to skip several logos
+            document.getElementById('status').innerText = "Correct! ⭐";
+            Kids.sfx('tada');
+            Kids.confetti(['🚗', '⭐', '🎉']);
+            Kids.speak(`${currentCarObj.say}! Great job!`, { rate: 0.85 }).then(() => {
+                setTimeout(() => changeLevel(1), 600); // after the last logo, start again
+            });
         }
     }
 
     applySavedPrefs();
-    loadLevel();
+    if (window.Sortable) {
+        loadLevel();
+    } else {
+        document.getElementById('status').innerText = 'Needs internet 📶';
+    }
 </script>
 
 </body>

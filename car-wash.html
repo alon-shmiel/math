@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tommy's Car Wash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kids.css">
+<style>
+  html, body { height: 100%; }
+  body {
+    overflow: hidden; color: #2c3e50;
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+    background:
+      linear-gradient(transparent 68%, #9aa5b1 68%, #7d8894 100%),
+      repeating-linear-gradient(0deg, #dff3ff 0 38px, #c8e7fa 38px 40px),
+      #dff3ff;
+  }
+  /* wash-bay roof stripes */
+  body::before {
+    content: ''; position: fixed; left: 0; right: 0; top: 0; height: 22px; z-index: 1;
+    background: repeating-linear-gradient(45deg, #ffcf33 0 24px, #333 24px 48px);
+  }
+
+  #stars { position: fixed; top: 30px; right: 12px; z-index: 500; font-size: clamp(20px, min(5vw, 5vh), 32px); font-weight: 700; background: rgba(255,255,255,.85); border-radius: 20px; padding: 2px 12px; }
+  #stars:empty { display: none; }
+  #stars span { animation: kids-pop-in .5s both; }
+
+  /* Steps bar */
+  :root { --step: clamp(34px, min(8vw, 7vh), 64px); }
+  #steps { flex: none; display: flex; justify-content: center; gap: calc(var(--step) * 0.2); margin-top: 30px; height: calc(var(--step) * 1.2); align-items: center; }
+  .step {
+    width: var(--step); height: var(--step); border-radius: 50%; background: rgba(255,255,255,.7);
+    display: flex; align-items: center; justify-content: center; font-size: calc(var(--step) * 0.54);
+    box-shadow: 0 3px 0 rgba(0,0,0,.1); transition: transform .3s, background .3s;
+    position: relative;
+  }
+  .step.now { background: #fff; transform: scale(1.25); box-shadow: 0 0 0 5px #3498db; }
+  .step.done { background: #2ecc71; }
+  .step.done::after { content: '✓'; position: absolute; right: -4px; bottom: -4px; background: #fff; color: #2ecc71; border-radius: 50%; width: 22px; height: 22px; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+  #bar { flex: none; width: min(70vw, 520px); height: clamp(12px, 2.4vh, 22px); margin: 6px auto 0; background: rgba(255,255,255,.8); border-radius: 12px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.1); }
+  #bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, #4facfe, #00f2fe); border-radius: 12px; transition: width .2s; }
+
+  /* Stage */
+  /* the vehicle gets all the space that is left, keeping its shape */
+  #stage-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 8px; }
+  #stage {
+    position: relative;
+    width: min(96vw, 1100px, calc((100vh - var(--top-used, 170px)) * 1.667));
+    width: min(96vw, 1100px, calc((100dvh - var(--top-used, 170px)) * 1.667));
+    aspect-ratio: 600 / 360;
+    transition: transform 1.3s ease-in;
+  }
+  #stage.drive-in { animation: drive-in 1.3s ease-out both; }
+  @keyframes drive-in { from { transform: translateX(-110vw); } to { transform: translateX(0); } }
+  #stage.drive-out { transform: translateX(120vw); }
+  #stage.ball-in { animation: ball-in 1.2s cubic-bezier(.3,1.6,.6,1) both; }
+  @keyframes ball-in { from { transform: translateY(-80vh); } to { transform: translateY(0); } }
+  #stage.ball-out { transform: translateX(120vw) rotate(540deg); }
+  #vehicle, #overlay, #shine, #fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #vehicle svg { width: 100%; height: 100%; display: block; }
+  #overlay { touch-action: none; cursor: none; transition: opacity .8s; }
+  #fx { pointer-events: none; }
+  #shine {
+    pointer-events: none; opacity: 0; transition: opacity .6s;
+    background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.9) 48%, rgba(255,255,255,.2) 55%, transparent 65%);
+    background-size: 300% 100%;
+    -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  }
+  #shine.on { opacity: 1; animation: glint 1.6s ease-in-out infinite; }
+  @keyframes glint { from { background-position: 120% 0; } to { background-position: -20% 0; } }
+
+  #tool {
+    position: fixed; z-index: 400; pointer-events: none; font-size: clamp(56px, min(12vw, 14vh), 96px); line-height: 1;
+    transform: translate(-50%, -85%); display: none;
+    filter: drop-shadow(0 6px 4px rgba(0,0,0,.3));
+  }
+  #tool.show { display: block; }
+  #tool svg { width: 1.2em; height: 0.95em; }
+
+  #tray {
+    position: fixed; right: 12px; bottom: 12px; z-index: 300;
+    --t: clamp(60px, min(13vw, 14vh), 120px);
+    width: var(--t); height: var(--t); border-radius: calc(var(--t) * 0.24); background: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: calc(var(--t) * 0.62);
+    box-shadow: 0 7px 0 rgba(0,0,0,.12);
+  }
+  #tray.hint { animation: kids-wiggle .5s 3; }
+  #tray svg { width: 78%; height: 62%; }
+
+  #sparkles { position: absolute; inset: 0; pointer-events: none; }
+  #sparkles span { position: absolute; font-size: 40px; animation: sparkle 1.2s ease-out both; }
+  @keyframes sparkle { 0% { transform: scale(0) rotate(0); opacity: 0; } 40% { transform: scale(1.3) rotate(90deg); opacity: 1; } 100% { transform: scale(0) rotate(180deg); opacity: 0; } }
+
+  /* Picker */
+  #picker {
+    position: fixed; inset: 0; z-index: 480; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    background: rgba(223, 243, 255, .97);
+  }
+  #picker.show { display: flex; }
+  #picker h1 { margin: 0; font-size: clamp(24px, min(6vw, 7vh), 48px); text-align: center; padding: 0 70px; }
+  #picker-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+  .pick {
+    width: clamp(120px, min(42vw, 30vh), 300px); height: calc(clamp(120px, min(42vw, 30vh), 300px) * 0.74); background: #fff; border-radius: 28px; cursor: pointer;
+    box-shadow: 0 8px 0 rgba(0,0,0,.12); display: flex; align-items: center; justify-content: center;
+    animation: kids-pop-in .5s both;
+  }
+  .pick svg { width: 92%; height: 92%; }
+  .pick:active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+
+  #say { flex: none; text-align: center; font-size: clamp(17px, min(4.2vw, 5vh), 34px); font-weight: 700; min-height: 1.3em; margin-top: 6px; padding: 0 12px; line-height: 1.25; }
+
+  @media (orientation: landscape) and (max-height: 600px) {
+    #steps { margin-top: 24px; }     /* sideways phone: steps sit between the corner buttons */
+  }
+</style>
+</head>
+<body>
+<button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
+<div id="stars"></div>
+
+<div id="steps"></div>
+<div id="bar"><div id="bar-fill"></div></div>
+<div id="say"></div>
+
+<div id="stage-area">
+<div id="stage">
+  <div id="vehicle"></div>
+  <canvas id="overlay" width="600" height="360"></canvas>
+  <div id="shine"></div>
+  <div id="sparkles"></div>
+  <canvas id="fx" width="600" height="360"></canvas>
+</div>
+</div>
+
+<div id="tool"></div>
+<div id="tray"></div>
+
+<div id="picker">
+  <h1>What do you want to wash? 🧽</h1>
+  <div id="picker-items"></div>
+</div>
+
+<script src="kids.js"></script>
+<script src="vehicles.js"></script>
+<script>
+const TOWEL = `<svg viewBox="0 0 100 80"><rect x="6" y="10" width="88" height="62" rx="10" fill="#ff8fb1"/><rect x="6" y="22" width="88" height="8" fill="#fff" opacity=".8"/><rect x="6" y="52" width="88" height="8" fill="#fff" opacity=".8"/><rect x="6" y="10" width="88" height="62" rx="10" fill="none" stroke="#d9668a" stroke-width="3"/></svg>`;
+
+/* ============================================================
+   Game
+   ============================================================ */
+const THINGS = [
+  { kind: 'car',  name: 'car',  svg: o => carSVG(o) },
+  { kind: 'bus',  name: 'bus',  svg: o => busSVG(o) },
+  { kind: 'ball', name: 'ball', svg: o => ballSVG(o) },
+];
+
+const PHASES = [
+  { id: 'mud',   icon: '🟤', tool: '🚿', mode: 'erase', brush: 38, goal: 0.10,
+    say: t => `Oh no! The ${t} is so dirty! Spray water on the mud.` },
+  { id: 'soap',  icon: '🧽', tool: '🧽', mode: 'paint', brush: 34, goal: 0.62,
+    say: t => `Now soap! Scrub, scrub, scrub with the sponge!` },
+  { id: 'rinse', icon: '💦', tool: '🚿', mode: 'erase', brush: 40, goal: 0.10,
+    say: t => `Rinse the bubbles away with water!` },
+  { id: 'dry',   icon: '🧺', tool: TOWEL, mode: 'erase', brush: 42, goal: 0.10,
+    say: t => `Now dry the ${t} with the towel. Wipe, wipe, wipe!` },
+  { id: 'wax',   icon: '✨', tool: '🧴', mode: 'paint', brush: 40, goal: 0.55,
+    say: t => `Last step! Rub the wax to make it shiny!` },
+];
+
+const $ = id => document.getElementById(id);
+const overlay = $('overlay'), octx = overlay.getContext('2d', { willReadFrequently: true });
+const fx = $('fx'), fctx = fx.getContext('2d');
+const W = 600, H = 360;
+
+let thing = null, thingName = '', busNumber = 0;
+let maskCanvas = null, maskCount = 0, maskPts = [];
+let phaseIdx = -1, startCount = 0, phaseDone = true;
+let lastSfx = 0, lastCheck = 0, idleTimer = null;
+let stars = parseInt(localStorage.getItem('carWash.stars') || '0', 10);
+
+function drawStars() {
+  $('stars').innerHTML = stars ? `<span>⭐ ${stars}</span>` : '';
+}
+
+function say(text) {
+  $('say').textContent = text;
+  fitStage();
+  return Kids.speak(text, { rate: 0.88 });
+}
+
+function svgToImage(svg) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+
+async function buildMask(svgMask) {
+  const img = await svgToImage(svgMask);
+  maskCanvas = document.createElement('canvas');
+  maskCanvas.width = W; maskCanvas.height = H;
+  const m = maskCanvas.getContext('2d');
+  m.drawImage(img, 0, 0, W, H);
+  // count & remember solid pixels (sampled)
+  const d = m.getImageData(0, 0, W, H).data;
+  maskPts = [];
+  for (let y = 0; y < H; y += 5) for (let x = 0; x < W; x += 5) {
+    if (d[(y * W + x) * 4 + 3] > 200) maskPts.push(x, y);
+  }
+  maskCount = maskPts.length / 2;
+  // CSS mask for the shine effect
+  const url = maskCanvas.toDataURL();
+  $('shine').style.webkitMaskImage = `url(${url})`;
+  $('shine').style.maskImage = `url(${url})`;
+}
+
+function clipToMask() {
+  octx.save();
+  octx.globalCompositeOperation = 'destination-in';
+  octx.drawImage(maskCanvas, 0, 0);
+  octx.restore();
+}
+
+function coverage() {
+  const d = octx.getImageData(0, 0, W, H).data;
+  let c = 0;
+  for (let i = 0; i < maskPts.length; i += 2) {
+    if (d[(maskPts[i + 1] * W + maskPts[i]) * 4 + 3] > 40) c++;
+  }
+  return c;
+}
+
+/* ---------- dirt layers ---------- */
+function drawMud() {
+  octx.clearRect(0, 0, W, H);
+  const browns = ['#6b4423', '#7a5230', '#5a3a1e', '#8b6239', '#4e3118'];
+  // big smears, more near the bottom
+  for (let i = 0; i < 70; i++) {
+    const x = Math.random() * W;
+    const y = H * (0.25 + Math.pow(Math.random(), 0.6) * 0.75);
+    const r = 18 + Math.random() * 46;
+    const g = octx.createRadialGradient(x, y, 0, x, y, r);
+    const c = browns[i % browns.length];
+    g.addColorStop(0, c); g.addColorStop(0.7, c + 'dd'); g.addColorStop(1, c + '00');
+    octx.fillStyle = g;
+    octx.beginPath(); octx.ellipse(x, y, r * 1.3, r, Math.random() * 3, 0, Math.PI * 2); octx.fill();
+  }
+  // splatter
+  for (let i = 0; i < 260; i++) {
+    octx.fillStyle = browns[i % browns.length];
+    octx.beginPath();
+    octx.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 7, 0, Math.PI * 2);
+    octx.fill();
+  }
+  // a light dusty layer everywhere
+  octx.fillStyle = 'rgba(120, 85, 50, .55)';
+  octx.fillRect(0, 0, W, H);
+  clipToMask();
+}
+
+function drawDrops() {
+  octx.clearRect(0, 0, W, H);
+  octx.fillStyle = 'rgba(140, 200, 255, .35)';
+  octx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 160; i++) {
+    const x = Math.random() * W, y = Math.random() * H, r = 4 + Math.random() * 11;
+    const g = octx.createRadialGradient(x - r / 3, y - r / 3, 1, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,.95)');
+    g.addColorStop(0.5, 'rgba(160,215,255,.8)');
+    g.addColorStop(1, 'rgba(60,140,220,.7)');
+    octx.fillStyle = g;
+    octx.beginPath(); octx.ellipse(x, y, r * 0.8, r, 0, 0, Math.PI * 2); octx.fill();
+  }
+  // drips
+  octx.strokeStyle = 'rgba(120,190,255,.6)';
+  octx.lineCap = 'round';
+  for (let i = 0; i < 40; i++) {
+    const x = Math.random() * W, y = Math.random() * H;
+    octx.lineWidth = 3 + Math.random() * 4;
+    octx.beginPath(); octx.moveTo(x, y); octx.lineTo(x + (Math.random() - .5) * 4, y + 20 + Math.random() * 40); octx.stroke();
+  }
+  clipToMask();
+}
+
+/* ---------- brushes ---------- */
+function eraseAt(x, y, r) {
+  octx.save();
+  octx.globalCompositeOperation = 'destination-out';
+  const g = octx.createRadialGradient(x, y, r * 0.4, x, y, r);
+  g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  octx.fillStyle = g;
+  octx.beginPath(); octx.arc(x, y, r, 0, Math.PI * 2); octx.fill();
+  octx.restore();
+}
+
+function soapAt(x, y, r) {
+  for (let i = 0; i < 4; i++) {
+    const bx = x + (Math.random() - .5) * r * 1.6, by = y + (Math.random() - .5) * r * 1.6;
+    const br = 7 + Math.random() * 14;
+    const g = octx.createRadialGradient(bx - br / 3, by - br / 3, 1, bx, by, br);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.7, 'rgba(240,248,255,.95)');
+    g.addColorStop(1, 'rgba(170,210,255,.95)');
+    octx.fillStyle = g;
+    octx.beginPath(); octx.arc(bx, by, br, 0, Math.PI * 2); octx.fill();
+    octx.strokeStyle = 'rgba(150,190,240,.9)'; octx.lineWidth = 1.2; octx.stroke();
+  }
+  clipToMask();
+}
+
+function waxAt(x, y, r) {
+  const g = octx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(255,250,220,.6)');
+  g.addColorStop(1, 'rgba(255,250,220,0)');
+  octx.fillStyle = g;
+  octx.beginPath(); octx.arc(x, y, r, 0, Math.PI * 2); octx.fill();
+  for (let i = 0; i < 3; i++) {
+    octx.fillStyle = Math.random() < .5 ? 'rgba(255,215,0,.9)' : 'rgba(255,255,255,.95)';
+    octx.beginPath(); octx.arc(x + (Math.random() - .5) * r * 1.5, y + (Math.random() - .5) * r * 1.5, 1.5 + Math.random() * 2.5, 0, Math.PI * 2); octx.fill();
+  }
+  clipToMask();
+}
+
+/* ---------- water / fx particles ---------- */
+let particles = [];
+function spray(x, y) {
+  for (let i = 0; i < 4; i++) particles.push({ x: x + (Math.random() - .5) * 30, y: y + (Math.random() - .5) * 30, vx: (Math.random() - .5) * 3, vy: Math.random() * 2 + 1, life: 1, r: 2 + Math.random() * 4, c: '120,190,255' });
+}
+function bubblesFx(x, y) {
+  particles.push({ x, y, vx: (Math.random() - .5) * 2, vy: -1 - Math.random() * 2, life: 1, r: 4 + Math.random() * 8, c: '255,255,255', ring: true });
+}
+function sparkFx(x, y) {
+  particles.push({ x: x + (Math.random() - .5) * 40, y: y + (Math.random() - .5) * 40, vx: 0, vy: -0.5, life: 1, r: 3 + Math.random() * 3, c: '255,215,0', star: true });
+}
+function tick() {
+  fctx.clearRect(0, 0, W, H);
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.life -= 0.03;
+    fctx.globalAlpha = Math.max(p.life, 0);
+    if (p.ring) {
+      fctx.strokeStyle = `rgba(${p.c},.9)`; fctx.lineWidth = 2;
+      fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); fctx.stroke();
+    } else if (p.star) {
+      fctx.fillStyle = `rgb(${p.c})`;
+      fctx.beginPath();
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? p.r * .4 : p.r * 1.6; fctx.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); }
+      fctx.fill();
+    } else {
+      fctx.fillStyle = `rgba(${p.c},.85)`;
+      fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); fctx.fill();
+    }
+  });
+  fctx.globalAlpha = 1;
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* ---------- pointer handling ---------- */
+let down = false, lastPt = null;
+function toCanvas(e) {
+  const r = overlay.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+function moveTool(e) {
+  const t = $('tool');
+  t.style.left = e.clientX + 'px';
+  t.style.top = e.clientY + 'px';
+}
+overlay.addEventListener('pointerdown', e => {
+  if (phaseDone) return;
+  e.preventDefault();
+  overlay.setPointerCapture && overlay.setPointerCapture(e.pointerId);
+  down = true; lastPt = null;
+  $('tool').classList.add('show');
+  moveTool(e);
+  rub(e);
+});
+overlay.addEventListener('pointermove', e => {
+  if (!down) return;
+  e.preventDefault();
+  moveTool(e);
+  rub(e);
+});
+const stop = () => { down = false; lastPt = null; $('tool').classList.remove('show'); };
+overlay.addEventListener('pointerup', stop);
+overlay.addEventListener('pointercancel', stop);
+overlay.addEventListener('pointerleave', stop);
+
+function rub(e) {
+  if (phaseDone) return;
+  const ph = PHASES[phaseIdx];
+  const p = toCanvas(e);
+  // interpolate so fast swipes leave no gaps
+  const pts = [];
+  if (lastPt) {
+    const dist = Math.hypot(p.x - lastPt.x, p.y - lastPt.y);
+    const n = Math.max(1, Math.floor(dist / 10));
+    for (let i = 1; i <= n; i++) pts.push({ x: lastPt.x + (p.x - lastPt.x) * i / n, y: lastPt.y + (p.y - lastPt.y) * i / n });
+  } else pts.push(p);
+  lastPt = p;
+
+  pts.forEach(q => {
+    if (ph.id === 'soap') soapAt(q.x, q.y, ph.brush);
+    else if (ph.id === 'wax') waxAt(q.x, q.y, ph.brush);
+    else eraseAt(q.x, q.y, ph.brush);
+  });
+
+  if (ph.id === 'mud' || ph.id === 'rinse') spray(p.x, p.y);
+  if (ph.id === 'soap') bubblesFx(p.x, p.y);
+  if (ph.id === 'wax') sparkFx(p.x, p.y);
+
+  const now = performance.now();
+  if (now - lastSfx > 180) {
+    lastSfx = now;
+    Kids.sfx(ph.id === 'soap' || ph.id === 'dry' || ph.id === 'wax' ? 'squeak' : 'splash');
+  }
+  resetIdle();
+  if (now - lastCheck > 150) { lastCheck = now; checkProgress(); }
+}
+
+function checkProgress() {
+  const ph = PHASES[phaseIdx];
+  const c = coverage();
+  let progress;
+  if (ph.mode === 'erase') {
+    const remaining = c / Math.max(startCount, 1);
+    progress = (1 - remaining) / (1 - ph.goal);
+  } else {
+    progress = (c / maskCount) / ph.goal;
+  }
+  progress = Math.max(0, Math.min(1, progress));
+  $('bar-fill').style.width = (progress * 100) + '%';
+  if (progress >= 1) finishPhase();
+}
+
+function resetIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (phaseDone) return;
+    $('tray').classList.remove('hint'); $('tray').offsetHeight; $('tray').classList.add('hint');
+    say(PHASES[phaseIdx].say(thingName));
+    resetIdle();
+  }, 9000);
+}
+
+/* ---------- flow ---------- */
+function drawSteps() {
+  $('steps').innerHTML = '';
+  PHASES.forEach((p, i) => {
+    const s = document.createElement('div');
+    s.className = 'step' + (i < phaseIdx ? ' done' : i === phaseIdx ? ' now' : '');
+    s.textContent = p.icon;
+    $('steps').appendChild(s);
+  });
+}
+
+async function startPhase(i) {
+  phaseIdx = i;
+  const ph = PHASES[i];
+  drawSteps();
+  $('bar-fill').style.width = '0%';
+  $('tool').innerHTML = ph.tool;
+  $('tray').innerHTML = ph.tool;
+  overlay.style.opacity = 1;
+  if (ph.id === 'mud') drawMud();
+  if (ph.id === 'dry') drawDrops();
+  startCount = coverage();
+  phaseDone = false;
+  $('tray').classList.remove('hint'); $('tray').offsetHeight; $('tray').classList.add('hint');
+  await say(ph.say(thingName));
+  resetIdle();
+}
+
+async function finishPhase() {
+  if (phaseDone) return;
+  phaseDone = true;
+  stop();
+  clearTimeout(idleTimer);
+  $('bar-fill').style.width = '100%';
+  const ph = PHASES[phaseIdx];
+  Kids.sfx('ding');
+  if (ph.mode === 'erase') {
+    overlay.style.opacity = 0;
+    await Kids.wait(800);
+    octx.clearRect(0, 0, W, H);
+    overlay.style.opacity = 1;
+  }
+  const cheers = ['Great job!', 'Super!', 'Well done, Tommy!', 'Wow!', 'Yay!'];
+  await say(Kids.pick(cheers));
+  if (phaseIdx < PHASES.length - 1) {
+    startPhase(phaseIdx + 1);
+  } else {
+    allClean();
+  }
+}
+
+async function allClean() {
+  phaseIdx = PHASES.length;
+  drawSteps();
+  overlay.style.opacity = 0;
+  await Kids.wait(700);
+  octx.clearRect(0, 0, W, H);
+  $('shine').classList.add('on');
+  const box = $('sparkles');
+  for (let i = 0; i < 14; i++) {
+    setTimeout(() => {
+      if (!maskPts.length) return;
+      const k = Math.floor(Math.random() * maskCount) * 2;
+      const s = document.createElement('span');
+      s.textContent = Kids.pick(['✨', '⭐', '🌟']);
+      s.style.left = (maskPts[k] / W * 100) + '%';
+      s.style.top = (maskPts[k + 1] / H * 100) + '%';
+      s.style.marginLeft = '-20px'; s.style.marginTop = '-20px';
+      box.appendChild(s);
+      setTimeout(() => s.remove(), 1300);
+      Kids.sfx('sparkle');
+    }, i * 180);
+  }
+  Kids.sfx('tada');
+  Kids.confetti(['✨', '⭐', '🫧', '🎉']);
+  stars++;
+  localStorage.setItem('carWash.stars', stars);
+  drawStars();
+
+  if (thing.kind === 'bus') {
+    await say(`Wow, so shiny! Bus number ${busNumber} is clean! Beep beep!`);
+    Kids.sfx('beep');
+  } else if (thing.kind === 'ball') {
+    await say(`Wow! The ball is so clean and shiny! Bounce, bounce!`);
+  } else {
+    await say(`Wow! The ${thingName} is sparkling clean! Vroom vroom!`);
+  }
+  await say(`You have ${stars} ${stars === 1 ? 'star' : 'stars'}!`);
+  await Kids.wait(500);
+  $('shine').classList.remove('on');
+  Kids.sfx('whoosh');
+  $('stage').className = thing.kind === 'ball' ? 'ball-out' : 'drive-out';
+  await Kids.wait(1300);
+  showPicker();
+}
+
+async function wash(t) {
+  thing = t;
+  $('picker').classList.remove('show');
+  busNumber = Kids.rand(1, 99);
+  const paint = Kids.pick(Object.keys(PAINTS));
+  thingName = t.kind === 'car' ? (paint === 'silver' ? 'silver car' : paint + ' car') : t.name;
+  const opts = { id: 'v', paint: t.kind === 'bus' ? Kids.pick(['yellow', 'green', 'blue', 'red']) : paint, number: busNumber };
+  $('vehicle').innerHTML = t.svg(opts);
+  await buildMask(t.svg({ ...opts, id: 'm', mask: true }));
+  octx.clearRect(0, 0, W, H);
+  phaseIdx = 0;
+  drawSteps();
+  $('stage').className = '';
+  $('stage').offsetHeight;
+  $('stage').className = t.kind === 'ball' ? 'ball-in' : 'drive-in';
+  drawMud();     // arrives dirty
+  Kids.sfx(t.kind === 'ball' ? 'pop' : 'beep');
+  await Kids.wait(1300);
+  if (t.kind === 'bus') await say(`Here comes bus number ${busNumber}!`);
+  startPhase(0);
+}
+
+function showPicker() {
+  const box = $('picker-items');
+  box.innerHTML = '';
+  THINGS.forEach((t, i) => {
+    const d = document.createElement('div');
+    d.className = 'pick';
+    d.style.animationDelay = (i * 0.12) + 's';
+    d.innerHTML = t.svg({ id: 'p' + i, paint: ['red', 'yellow'][i] || 'red', number: 5 });
+    d.onclick = () => { Kids.sfx('pop'); wash(t); };
+    box.appendChild(d);
+  });
+  $('picker').classList.add('show');
+  $('say').textContent = '';
+  Kids.speak('What do you want to wash? The car, the bus, or the ball?', { rate: 0.88 });
+}
+
+function fitStage() {
+  const used = $('stage-area').getBoundingClientRect().top + 16;
+  document.documentElement.style.setProperty('--top-used', used + 'px');
+}
+window.addEventListener('resize', fitStage);
+fitStage();
+drawStars();
+Kids.startGate({ title: "Tommy's Car Wash", emoji: '🧽', color: 'linear-gradient(160deg,#4facfe,#00c6fb)', onStart: showPicker });
+</script>
+</body>
+</html>

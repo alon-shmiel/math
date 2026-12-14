@@ -2,17 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Magic Letter Tracer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BBH+Hegarty&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="kids.css">
     <style>
-        * {
-            overflow: hidden;
-        }
+        body { overflow: hidden; margin: 0; padding: 0; }
 
         h1 {
             margin-bottom: 10px;
@@ -29,6 +28,12 @@
             border-radius: 20px;
             cursor: crosshair;
             touch-action: none;
+            /* fit small phones too (the canvas used to be cut off) */
+            width: min(92vw, calc(100vh - 190px), 720px);
+            height: min(92vw, calc(100vh - 190px), 720px);
+            width: min(92vw, calc(100dvh - 190px), 720px);
+            height: min(92vw, calc(100dvh - 190px), 720px);
+            background: rgba(255,255,255,.35);
         }
 
         .controls {
@@ -50,6 +55,15 @@
         }
 
         .btn-prev { background-color: black; color: white; }
+        .nav-container .btn { font-size: clamp(24px, min(6vw, 5vh), 44px); padding: .45em 1.1em; border-radius: .5em; }
+        /* sideways phone: buttons go next to the letter so the letter can be big */
+        @media (orientation: landscape) and (max-height: 600px) {
+            .spacer-top { display: none; }
+            body #container { flex-direction: row; justify-content: center; gap: 16px; height: 100vh; height: 100dvh; }
+            body .nav-container { flex-direction: column; }
+            .nav-container { flex-direction: column; }
+            canvas { width: calc(100vh - 30px); height: calc(100vh - 30px); width: calc(100dvh - 30px); height: calc(100dvh - 30px); }
+        }
         .btn-next { background-color: black; color: white; }
 
         #container {
@@ -61,9 +75,8 @@
 </head>
 <body>
 
-    <div id="topbar">
-        <button class="btn" onclick="location.href='index.html'">🔙</button>
-    </div>
+    <button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
+    <div class="spacer-top" style="height:70px"></div>
 
     <div id="container">
         <div id="canvas-container">
@@ -72,9 +85,11 @@
 
         <div class="nav-container">
             <button class="btn btn-prev" id="prev-btn" onclick="moveToNextLetter(-1)">◀</button>
+            <button class="btn" onclick="clearCanvas(currentIndex)">🧽</button>
             <button class="btn btn-next" id="next-btn" onclick="moveToNextLetter(1)">▶</button>
         </div>
     </div>
+    <script src="kids.js"></script>
     <script>
         // Configuration
          // Change this to any letter or number
@@ -86,6 +101,7 @@
         let currentLangKey;
         let letters;
         let isFontAwesomeNeeded = false;
+        let names = null;
         if (type === 'hebrew') {
             letters = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ', 'ק', 'ר', 'ש', 'ת'];
             currentLangKey = 'he-IL';
@@ -100,22 +116,31 @@
             currentLangKey = 'en-US';
         } else if (type === 'shapes') {
             letters = ['●', '■', '▲', '★', '♥', '▬', '✿'];
+            names = ['circle', 'square', 'triangle', 'star', 'heart', 'rectangle', 'flower'];
+            currentLangKey = 'en-US';
         } else if (type === 'vehicles') {
+            // (the old codes for helicopter / monster truck / tractor showed the wrong icons)
             letters = [
                 '\uf206', // bicycle
                 '\uf1b9', // car
-                '\uf0fb', // helicopter
-                '\uf5b0', // truck-monster
+                '\uf533', // helicopter
+                '\uf63b', // truck-monster
                 '\uf072', // airplane
                 '\uf238', // train
                 '\uf207', // bus
                 '\uf21a', // ship
-                '\uf239', // tram
+                '\uf239', // subway train
                 '\uf0d1', // truck
                 '\uf0f9', // ambulance
-                '\uf4df'  // tractor
+                '\uf722'  // tractor
             ];
+            names = ['bicycle', 'car', 'helicopter', 'monster truck', 'airplane', 'train', 'bus', 'ship', 'subway train', 'truck', 'ambulance', 'tractor'];
+            currentLangKey = 'en-US';
             isFontAwesomeNeeded = true;
+        } else {
+            // no / unknown ?type= used to crash the page – default to ABC
+            letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            currentLangKey = 'en-US';
         }
 
         const canvas = document.getElementById('tracerCanvas');
@@ -132,17 +157,8 @@
 
 
         function speakLetter(letter) {
-            speechSynthesis.cancel();
-
-            const voices = speechSynthesis.getVoices();
-            const voice = voices.find(v => v.lang.startsWith(currentLangKey));
-
-            const letterMsg = new SpeechSynthesisUtterance(letter.toLowerCase());
-            letterMsg.lang = currentLangKey;
-            if (voice) letterMsg.voice = voice;
-            letterMsg.rate = 0.9;
-
-            speechSynthesis.speak(letterMsg);
+            const text = names ? names[currentIndex] : (/^[a-z]$/i.test(letter) ? letter.toUpperCase() + '.' : letter);
+            Kids.speak(text, { lang: currentLangKey, rate: 0.85 });
         }
 
         function drawLetterMask(currentIndex) {
@@ -165,6 +181,13 @@
             }
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
+            const tw = ctx.measureText(letter).width;
+            if (type === 'shapes' && tw < canvas.width * 0.7) {
+                // shape symbols are tiny in most fonts – make them big enough to color
+                ctx.font = ctx.font.replace(/\d+px/, Math.floor(fontSize * canvas.width * 0.7 / tw) + 'px');
+            } else if (tw > canvas.width * 0.9) {
+                ctx.font = ctx.font.replace(/\d+px/, Math.floor(fontSize * canvas.width * 0.9 / tw) + 'px');
+            }
             
             ctx.globalCompositeOperation = 'source-over';
             // Draw a very light gray letter as the base
@@ -176,6 +199,8 @@
             ctx.lineWidth = 2;
             ctx.strokeText(letter, canvas.width / 2, canvas.height / 2 + 30);
             ctx.restore();
+            letterPixels = countPixels().total;
+            celebrated = false;
             currentLangKey && speakLetter(letter);
         }
 
@@ -185,16 +210,42 @@
         }
 
         function endPosition() {
+            if (drawing) checkDone();
             drawing = false;
             ctx.beginPath();
+        }
+
+        // ---- celebrate when most of the letter is colored ----
+        let letterPixels = 0, celebrated = false;
+        function countPixels() {
+            const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let total = 0, colored = 0;
+            for (let i = 0; i < d.length; i += 4 * 7) {
+                if (d[i + 3] > 200) {
+                    total++;
+                    if (d[i] + d[i + 1] + d[i + 2] < 700) colored++;
+                }
+            }
+            return { total, colored };
+        }
+        function checkDone() {
+            if (celebrated || !letterPixels) return;
+            const c = countPixels();
+            if (c.colored / letterPixels > 0.7) {
+                celebrated = true;
+                Kids.sfx('tada');
+                Kids.confetti(['⭐', '🌈', '✨', '🎨']);
+                Kids.speak(Kids.pick(['Beautiful!', 'Wow, great coloring!', 'Super job, Tommy!']), { rate: 0.9 });
+            }
         }
 
         function draw(e) {
             if (!drawing) return;
 
             const rect = canvas.getBoundingClientRect();
-            const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
-            const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+            const pt = (e.touches && e.touches.length) ? e.touches[0] : e;
+            const x = (pt.clientX - rect.left) * canvas.width / rect.width;
+            const y = (pt.clientY - rect.top) * canvas.height / rect.height;
 
             ctx.save();
             
@@ -238,6 +289,7 @@
         // Event Listeners for Mouse
         canvas.addEventListener('mousedown', startPosition);
         canvas.addEventListener('mouseup', endPosition);
+        canvas.addEventListener('mouseleave', endPosition);
         canvas.addEventListener('mousemove', draw);
 
         // Event Listeners for Touch (Mobile/Tablet)
@@ -259,13 +311,15 @@
         // Start the app
         // init();
 
-        if (isFontAwesomeNeeded) {
-            document.fonts.load(`900 ${fontSize}px "Font Awesome 6 Free"`).then(() => {
-                console.log("Font Awesome loaded, starting game...");
-                init();
-            });
+        const fontToLoad = isFontAwesomeNeeded ? `900 ${fontSize}px "Font Awesome 6 Free"`
+            : (type === 'hebrew' || type === 'abc' || type === 'ABC') ? `400 ${fontSize}px "BBH Hegarty"` : null;
+        let started = false;
+        const startOnce = () => { if (!started) { started = true; init(); } };
+        if (fontToLoad && document.fonts) {
+            document.fonts.load(fontToLoad).then(startOnce, startOnce);
+            setTimeout(startOnce, 2500); // offline: don't wait forever
         } else {
-            init();
+            startOnce();
         }
     </script>
 </body>

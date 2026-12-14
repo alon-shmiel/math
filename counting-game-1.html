@@ -5,10 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Math Hands</title>
     <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="kids.css">
     <style>
-        #exercise { font-size: 50px; margin: 10px; font-weight: 800; color: #2c3e50; }
+        /* sizes follow the screen (width AND height) so phones and tablets, upright or sideways, all fit */
+        :root {
+            --hand: clamp(100px, min(34vw, 30vh), 300px);
+            --btn: clamp(60px, min(17vw, 15vh), 140px);
+        }
+        html, body { height: 100%; }
+        body { display: flex; flex-direction: column; justify-content: space-evenly; height: 100vh; height: 100dvh; box-sizing: border-box; padding: 70px 10px 10px; overflow: hidden; }
+        @media (orientation: landscape) and (max-height: 600px) { body { padding-top: 4px; } }
+        #exercise { font-size: clamp(40px, min(13vw, 11vh), 120px); margin: 0; font-weight: 800; color: #2c3e50; }
 
-        #settings-trigger { position: absolute; top: 5px; right: 5px; font-size: 16px; cursor: pointer; z-index: 10; background: none; border: none; }
+        #settings-trigger { position: fixed; top: 10px; right: 10px; font-size: 22px; cursor: pointer; z-index: 10; background: rgba(255,255,255,.8); border: none; border-radius: 50%; width: 48px; height: 48px; padding: 0; opacity: .7; }
         .setting-row { margin: 20px; font-size: 22px; display: flex; align-items: center; gap: 15px; }
         .settings-inner-box {
             display: flex;
@@ -25,41 +34,31 @@
         #settings-modal { display: none; z-index: 101; }
         #start-btn { padding: 20px 40px; font-size: 30px; background: #3498db; color: white; border: none; border-radius: 50px; cursor: pointer; }
 
-        .game-container { display: flex; justify-content: center; gap: 10px; margin-top: 5px; min-height: 210px; }
+        .game-container { display: flex; justify-content: center; gap: calc(var(--hand) * 0.15); min-height: calc(var(--hand) * 1.25); }
         .hand-wrapper { display: flex; flex-direction: column; align-items: center; }
         
-        svg { width: 150px; height: 200px; transition: all 0.3s; touch-action: none; }
+        svg { width: var(--hand); height: calc(var(--hand) * 1.25); transition: all 0.3s; touch-action: none; }
         .finger { fill: #ffdbac; stroke: #8d5524; stroke-width: 2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
         .finger.counted { fill: #ffad60; }
         .palm { fill: #ffdbac; stroke: #8d5524; stroke-width: 2; -webkit-tap-highlight-color: transparent; }
         
         .finger-label { font-size: 24px; font-weight: bold; fill: #ffffff; pointer-events: none; text-shadow: 1px 1px 2px #000; }
         
-        #options-container { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 55px; row-gap: 20px; visibility: hidden; }
-        .vehicle-btn { display: flex; flex-direction: column; align-items: center; background: white; border: 3px solid #3498db; 
-                       border-radius: 15px; padding: 8px; width: 70px; -webkit-tap-highlight-color: transparent; }
-        .vehicle-btn .icon { font-size: 30px; }
-        .vehicle-btn .num { font-size: 20px; font-weight: bold; }
+        #options-container { display: flex; justify-content: center; flex-wrap: wrap; column-gap: calc(var(--btn) * 0.35); row-gap: 12px; visibility: hidden; min-height: calc(var(--btn) * 1.1); }
+        .vehicle-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; background: white; border: 3px solid #3498db;
+                       border-radius: calc(var(--btn) * 0.18); width: var(--btn); height: calc(var(--btn) * 1.05); box-sizing: border-box; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+        .vehicle-btn .icon { font-size: calc(var(--btn) * 0.42); line-height: 1.1; }
+        .vehicle-btn .num { font-size: calc(var(--btn) * 0.34); font-weight: bold; }
 
-        #message { font-size: 22px; color: #4CAF50; font-weight: bold; height: 30px; margin-top: 10px; }
+        #message { display: none; }
 
-        @media (min-width: 768px) {
-            #exercise { font-size: 100px; }
-            svg { width: 250px; height: 320px; }
-            .game-container { gap: 80px; min-height: 330px; }
-            .vehicle-btn { width: 120px; padding: 20px; }
-            .vehicle-btn .icon { font-size: 50px; }
-            .vehicle-btn .num { font-size: 32px; }
-        }
     </style>
     
 </head>
 <body>
 
-    <div id="topbar">
-        <button id="settings-trigger" onclick="toggleSettings(true)">⚙️</button>
-        <button id="homepage-trigger" onclick="window.location.href='index.html'">🔙</button>
-    </div>
+    <button class="kids-back" onclick="window.location.href='index.html'" aria-label="Back">🏠</button>
+    <button id="settings-trigger" onclick="toggleSettings(true)" aria-label="Settings">⚙️</button>
 
     <div id="settings-modal">
         <h2>Settings</h2>
@@ -84,9 +83,10 @@
     <div id="message"></div>
     <div id="options-container"></div>
 
+    <script src="kids.js"></script>
     <script>
         const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-        let num1 = 0, num2 = 0, globalCounter = 0, isTransitioning = false;
+        let num1 = 0, num2 = 0, globalCounter = 0, isTransitioning = false, roundId = 0;
         const vehicles = [
             '🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚜', '🚲', '🚂', '✈️', '🚀', '🚢',
             '🛵', '🏍️', '🛺', '🚞', '🚁', '🛸', '🛶', '⛵', '🚤', '🛳️', '🚚', '🚛', '🛻', '🚲', 
@@ -108,9 +108,7 @@
             localStorage.setItem('includeZeros', document.getElementById('includeZeros').checked);
             forcePalmFirst = document.getElementById('forcePalm').checked;
             includeZeros = document.getElementById('includeZeros').checked;
-            if (forcePalmFirst) {
-                newGame(); // Restart game with new logic
-            }
+            newGame();
             document.getElementById('settings-modal').style.display = 'none';
         }
         function toggleSettings() {
@@ -118,11 +116,7 @@
         }
 
         function speak(text, callback) {
-            window.speechSynthesis.cancel();
-            const msg = new SpeechSynthesisUtterance(text);
-            msg.lang = 'en-US';
-            if (callback) msg.onend = callback;
-            window.speechSynthesis.speak(msg);
+            return Kids.speak(text, { rate: 0.9 }).then(() => { if (callback) callback(); });
         }
 
         function drawHand(handId, fingerCount, isLeftHand) {
@@ -137,8 +131,7 @@
             palm.setAttribute("class", "palm clickable-palm");
             
             const handlePalm = () => { countWholeHand(handId, fingerCount); };
-            palm.onclick = handlePalm;
-            palm.ontouchstart = (e) => { e.preventDefault(); handlePalm(); };
+            palm.onpointerdown = (e) => { e.preventDefault(); handlePalm(); };
             
             svg.appendChild(palm);
 
@@ -159,8 +152,7 @@
                         }
                         countSingleFinger(rect, true);
                     };
-                    rect.onclick = handleFinger;
-                    rect.ontouchstart = (e) => { e.preventDefault(); handleFinger(e); };
+                    rect.onpointerdown = (e) => { e.preventDefault(); handleFinger(e); };
                     
                     svg.appendChild(rect);
                 }
@@ -182,7 +174,8 @@
             text.setAttribute("class", "finger-label");
             text.textContent = globalCounter;
             svg.appendChild(text);
-            shouldSpeak && speak(globalCounter);
+            Kids.sfx('pop');
+            shouldSpeak && speak(String(globalCounter));
             if (globalCounter === (num1 + num2)) showOptions();
         }
 
@@ -211,9 +204,10 @@
             container.innerHTML = '';
             const correct = num1 + num2;
             let choices = new Set([correct]);
-            while(choices.size < 4) {
-                let alt = Math.floor(Math.random() * 10) + 1;
-                choices.add(alt);
+            let tries = 0;
+            while (choices.size < 4 && tries++ < 100) {
+                const alt = correct + Math.floor(Math.random() * 7) - 3;
+                if (alt >= 0 && alt <= 10) choices.add(alt);
             }
 
             [...choices].sort(() => Math.random() - 0.5).forEach(num => {
@@ -221,8 +215,7 @@
                 btn.className = 'vehicle-btn';
                 btn.innerHTML = `<span class="icon">${vehicles[Math.floor(Math.random() * vehicles.length)]}</span><span class="num">${num}</span>`;
                 const handleSelect = () => selectChoice(num, btn);
-                btn.onclick = handleSelect;
-                btn.ontouchstart = (e) => { e.preventDefault(); handleSelect(); };
+                btn.onpointerdown = (e) => { e.preventDefault(); handleSelect(); };
                 container.appendChild(btn);
             });
         }
@@ -233,15 +226,16 @@
             if (picked === correct) {
                 isTransitioning = true;
                 // Updated logic: Read full sentence
-                speak('Correct!');
-
                 element.style.borderColor = "#4CAF50";
                 element.style.background = "#c8e6c9";
-
-                await delay(500);
-                speak(`${num1} plus ${num2} is ${correct}`);
-                setTimeout(newGame, 2500);
+                Kids.sfx('ding');
+                Kids.confetti(['⭐', '🚗', '🎉']);
+                await speak('Correct!');
+                await speak(`${num1} plus ${num2} is ${correct}`);
+                await delay(700);
+                newGame();
             } else {
+                Kids.sfx('wrong');
                 speak("Try again!");
                 element.style.opacity = "0.3";
                 element.style.pointerEvents = "none";
@@ -266,14 +260,16 @@
             document.getElementById('exercise').textContent = `${num1} + ${num2} = ?`;
 
             // Updated logic: Read exercise first, then show hands
+            const myRound = ++roundId;
             speak(`${num1} plus ${num2}`, () => {
+                if (myRound !== roundId) return;
                 drawHand('leftHand', num1, true);
                 drawHand('rightHand', num2, false);
-                // document.getElementById('message').textContent = "Count the fingers!";
+                if (num1 + num2 === 0) showOptions();
             });
         }
 
-        startCountingGame();
+        Kids.startGate({ title: 'Count the Fingers', emoji: '🖐️', color: 'linear-gradient(160deg,#ff9a9e,#f6416c)', onStart: startCountingGame });
     </script>
 </body>
 <script src="disable-zoom.js"></script>

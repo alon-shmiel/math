@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bus Math – Plus &amp; Minus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kids.css">
+<style>
+  /* Everything is sized from the screen (width AND height) so it fits phones and tablets, upright or sideways */
+  :root {
+    --card: clamp(46px, min(12.5vw, 13vh), 130px);
+    --bus: clamp(96px, min(24vw, 25vh), 250px);
+    --road: clamp(30px, calc(var(--bus) * 0.28), 60px);
+    --sign: clamp(26px, min(7vw, 7vh), 54px);
+    --rider: clamp(42px, min(12vw, 12vh), 110px);
+  }
+  @media (orientation: portrait) {
+    :root {
+      --card: clamp(46px, min(18vw, 10.5vh), 150px);
+      --bus: clamp(96px, min(36vw, 22vh), 300px);
+      --sign: clamp(26px, min(9vw, 5vh), 58px);
+      --rider: clamp(42px, min(17vw, 10vh), 120px);
+    }
+  }
+  html, body { height: 100%; }
+  body {
+    background: linear-gradient(#bfe9ff 0%, #e6f7ff 58%, #9be27a 58%, #7ccf5b 100%);
+    overflow: hidden;
+    color: #2c3e50;
+    display: flex; flex-direction: column; justify-content: space-evenly;
+    height: 100vh; height: 100dvh;
+    box-sizing: border-box;
+    padding: 76px 0 10px;
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    body { padding-top: 6px; }   /* sideways phone: the cards sit between the corner buttons */
+  }
+  #settings-btn { position: fixed; top: 10px; right: 10px; z-index: 500; width: 48px; height: 48px; font-size: 22px; opacity: .7; }
+
+  /* Exercise cards */
+  #exercise {
+    display: flex; justify-content: center; align-items: center;
+    gap: calc(var(--card) * 0.1);
+    min-height: calc(var(--card) * 1.16);
+    flex: none;
+  }
+  .card {
+    width: var(--card); height: calc(var(--card) * 1.16);
+    border-radius: calc(var(--card) * 0.22);
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--card) * 0.72); font-weight: 700;
+    box-shadow: 0 6px 0 rgba(0,0,0,.12);
+    transition: transform .9s cubic-bezier(.5,-0.4,.5,1.4), background .3s;
+    position: relative;
+  }
+  .card.num1 { color: #e74c3c; }
+  .card.num2 { color: #2980b9; }
+  .card.op   { background: transparent; box-shadow: none; width: calc(var(--card) * 0.55); color: #8e44ad; }
+  .card.eq   { background: transparent; box-shadow: none; width: calc(var(--card) * 0.45); color: #7f8c8d; }
+  .card.ans  { color: #27ae60; background: #fffbe6; }
+  .card.big  { outline: calc(var(--card) * 0.06) solid #f1c40f; }
+
+  /* Count-on trail: 7 → 8 → 9 */
+  #trail {
+    min-height: calc(var(--card) * 0.55); margin: 0 10px;
+    display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px;
+    font-size: calc(var(--card) * 0.42); font-weight: 700;
+    flex: none;
+  }
+  #trail span { animation: kids-pop-in .4s both; }
+  #trail .start { color: #e74c3c; background: #fff; border-radius: 12px; padding: 0 10px; }
+  #trail .arrow { color: #95a5a6; }
+  #trail .hop { color: #2980b9; }
+
+  /* Road with numbered bus stops */
+  #road-wrap {
+    position: relative; margin: 0 auto; width: 96%; max-width: 1000px; flex: none;
+    height: calc(var(--sign) * 0.9 + var(--road) * 0.75 + var(--bus) * 0.59 + var(--card) * 0.5);
+  }
+  #road {
+    position: absolute; left: 0; right: 0; bottom: calc(var(--sign) * 0.6); height: var(--road);
+    background: #555; border-radius: 12px;
+    box-shadow: inset 0 -6px 0 #444;
+  }
+  #road::after {
+    content: ''; position: absolute; left: 10px; right: 10px; top: calc(50% - 3px); height: 6px;
+    background: repeating-linear-gradient(90deg, #fff 0 26px, transparent 26px 50px);
+    opacity: .8;
+  }
+  #stops { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sign); display: flex; }
+  .stop { flex: 1; position: relative; display: flex; justify-content: center; }
+  .stop .sign {
+    position: absolute; bottom: 0;
+    width: var(--sign); height: var(--sign); border-radius: 50%; box-sizing: border-box;
+    background: #fff; border: calc(var(--sign) * 0.09) solid #2980b9;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--sign) * 0.5); font-weight: 700; color: #2980b9;
+    transition: transform .25s, background .25s, color .25s;
+  }
+  .stop.visited .sign { background: #2980b9; color: #fff; }
+  .stop.start .sign { background: #e74c3c; border-color: #c0392b; color: #fff; transform: scale(1.2); }
+  .stop.current .sign { transform: scale(1.3); }
+
+  #bus {
+    position: absolute; left: 0;
+    bottom: calc(var(--sign) * 0.6 + var(--road) * 0.55);
+    width: var(--bus); height: calc(var(--bus) * 0.59);
+    transition: left .7s cubic-bezier(.45,.05,.35,1);
+    cursor: pointer;
+  }
+  #bus svg { width: 100%; height: 100%; overflow: visible; }
+  #bus.facing-left svg { transform: scaleX(-1); }
+  #bus .display {
+    position: absolute; top: 8%; left: 50%; transform: translateX(-50%);
+    background: #111; color: #ffb300; font-weight: 700;
+    font-size: calc(var(--bus) * 0.15); padding: 0 8px; border-radius: 6px;
+    font-family: 'Courier New', monospace; letter-spacing: 1px;
+    min-width: 1.4em; text-align: center;
+    box-shadow: 0 0 8px rgba(255,179,0,.6);
+  }
+  #bus.driving svg { animation: bus-bump .35s ease-in-out infinite; }
+  @keyframes bus-bump { 50% { transform: translateY(-4px); } }
+  #bus.facing-left.driving svg { animation: bus-bump-l .35s ease-in-out infinite; }
+  @keyframes bus-bump-l { 0%,100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-4px); } }
+
+  #speech {
+    position: absolute; left: 0;
+    bottom: calc(var(--sign) * 0.6 + var(--road) * 0.55 + var(--bus) * 0.59 + 4px);
+    background: #fff; border-radius: 16px; padding: 2px 12px;
+    font-size: calc(var(--card) * 0.38); font-weight: 700; color: #2980b9;
+    box-shadow: 0 4px 10px rgba(0,0,0,.15);
+    opacity: 0; transition: opacity .2s, left .7s cubic-bezier(.45,.05,.35,1);
+    pointer-events: none; white-space: nowrap;
+  }
+  #speech.show { opacity: 1; }
+
+  /* Riders waiting / getting off */
+  #riders-area { flex: none; display: flex; flex-direction: column; align-items: center; }
+  #riders-label { font-size: clamp(17px, min(4.6vw, 4.6vh), 32px); font-weight: 700; text-align: center; min-height: 1.3em; }
+  #riders { display: flex; justify-content: center; gap: calc(var(--rider) * 0.15); flex-wrap: wrap; min-height: var(--rider); margin-top: 4px; }
+  .rider {
+    font-size: calc(var(--rider) * 0.72); width: var(--rider); height: var(--rider);
+    background: rgba(255,255,255,.75); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 0 rgba(0,0,0,.1);
+    transition: transform .5s, opacity .5s;
+    cursor: pointer;
+  }
+  .rider.next { animation: kids-bounce .9s ease-in-out infinite; outline: 4px dashed #f39c12; }
+  .rider.gone { transform: translateY(-120px) scale(.3); opacity: 0; }
+  .rider.gone-down { transform: translateY(120px) scale(.3); opacity: 0; }
+
+  #hand-hint { font-size: calc(var(--rider) * 0.5); text-align: center; height: calc(var(--rider) * 0.6); opacity: 0; transition: opacity .3s; }
+  #hand-hint.show { opacity: 1; animation: kids-bounce 1s infinite; }
+  @media (orientation: landscape) and (max-height: 600px) {
+    #hand-hint { display: none; }
+  }
+
+  #next-btn {
+    position: fixed; right: 14px; bottom: 14px; z-index: 50;
+    width: clamp(64px, min(14vw, 14vh), 110px); height: clamp(64px, min(14vw, 14vh), 110px); border-radius: 50%;
+    background: #2ecc71; color: #fff; font-size: clamp(32px, min(7vw, 7vh), 54px);
+    box-shadow: 0 7px 0 #1e9e55; border: none; display: none; cursor: pointer;
+  }
+  #next-btn.show { display: flex; align-items: center; justify-content: center; animation: kids-pulse 1.2s infinite; }
+
+  /* parent settings */
+  #settings {
+    position: fixed; inset: 0; background: rgba(255,255,255,.97); z-index: 800;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    font-size: 22px;
+  }
+  #settings.show { display: flex; }
+  .seg { display: flex; gap: 8px; }
+  .seg button {
+    font-family: inherit; font-size: 24px; padding: 10px 18px; border-radius: 14px;
+    border: 3px solid #3498db; background: #fff; color: #3498db; cursor: pointer;
+  }
+  .seg button.on { background: #3498db; color: #fff; }
+  #settings .close { font-family: inherit; font-size: 24px; padding: 12px 34px; border-radius: 30px; border: none; background: #2ecc71; color: #fff; cursor: pointer; }
+
+</style>
+</head>
+<body>
+
+<button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
+<button id="settings-btn" class="kids-round-btn" onclick="openSettings()" aria-label="Settings">⚙️</button>
+
+<div id="exercise"></div>
+<div id="trail"></div>
+
+<div id="road-wrap">
+  <div id="road"></div>
+  <div id="stops"></div>
+  <div id="speech"></div>
+  <div id="bus">
+    <svg viewBox="0 0 220 130" aria-hidden="true">
+      <defs>
+        <linearGradient id="busBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffd54f"/>
+          <stop offset=".6" stop-color="#ffb300"/>
+          <stop offset="1" stop-color="#e69500"/>
+        </linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#d6f0ff"/>
+          <stop offset=".5" stop-color="#7cc4ee"/>
+          <stop offset="1" stop-color="#3d8fc4"/>
+        </linearGradient>
+        <radialGradient id="tire" cx=".5" cy=".5" r=".5">
+          <stop offset=".55" stop-color="#bbb"/>
+          <stop offset=".6" stop-color="#333"/>
+          <stop offset="1" stop-color="#111"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="110" cy="122" rx="100" ry="6" fill="rgba(0,0,0,.25)"/>
+      <rect x="8" y="8" width="204" height="98" rx="16" fill="url(#busBody)" stroke="#a86b00" stroke-width="2"/>
+      <rect x="8" y="78" width="204" height="10" fill="#333" opacity=".85"/>
+      <!-- windows -->
+      <rect x="20" y="38" width="34" height="30" rx="5" fill="url(#glass)"/>
+      <rect x="60" y="38" width="34" height="30" rx="5" fill="url(#glass)"/>
+      <rect x="100" y="38" width="34" height="30" rx="5" fill="url(#glass)"/>
+      <rect x="140" y="38" width="28" height="48" rx="4" fill="url(#glass)" stroke="#333" stroke-width="2"/>
+      <line x1="154" y1="38" x2="154" y2="86" stroke="#333" stroke-width="2"/>
+      <path d="M176 38 h26 a8 8 0 0 1 8 8 v24 h-34 z" fill="url(#glass)"/>
+      <path d="M24 40 l12 0 l-10 22 z" fill="#fff" opacity=".45"/>
+      <path d="M64 40 l12 0 l-10 22 z" fill="#fff" opacity=".45"/>
+      <path d="M104 40 l12 0 l-10 22 z" fill="#fff" opacity=".45"/>
+      <!-- lights -->
+      <rect x="204" y="84" width="8" height="10" rx="2" fill="#fff9c4"/>
+      <rect x="8" y="84" width="6" height="10" rx="2" fill="#e53935"/>
+      <!-- wheels -->
+      <circle cx="50" cy="106" r="17" fill="url(#tire)"/>
+      <circle cx="50" cy="106" r="6" fill="#777"/>
+      <circle cx="170" cy="106" r="17" fill="url(#tire)"/>
+      <circle cx="170" cy="106" r="6" fill="#777"/>
+    </svg>
+    <div class="display" id="bus-num">0</div>
+  </div>
+</div>
+
+<div id="riders-area">
+  <div id="riders-label"></div>
+  <div id="riders"></div>
+  <div id="hand-hint">👆</div>
+</div>
+
+<button id="next-btn" onclick="newRound()" aria-label="Next">▶</button>
+
+<div id="settings">
+  <h2 style="margin:0">Settings (for grown-ups)</h2>
+  <div>Game:</div>
+  <div class="seg" id="seg-mode">
+    <button data-v="plus">➕ Plus</button>
+    <button data-v="minus">➖ Minus</button>
+    <button data-v="mix">➕➖ Both</button>
+  </div>
+  <div>Numbers up to:</div>
+  <div class="seg" id="seg-max">
+    <button data-v="10">10</button>
+    <button data-v="15">15</button>
+    <button data-v="20">20</button>
+  </div>
+  <button class="close" onclick="closeSettings()">OK</button>
+</div>
+
+<script src="kids.js"></script>
+<script>
+const ANIMALS = ['🐶','🐱','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐘','🦒','🐢'];
+const NUM_WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+
+const settings = {
+  mode: localStorage.getItem('busMath.mode') || 'plus',
+  max: parseInt(localStorage.getItem('busMath.max') || '10', 10),
+};
+
+let round = null;   // { op, a, b, big, small, start, end, step, hopsLeft, value }
+let busy = false;
+let lo = 0, hi = 10;
+
+const $ = id => document.getElementById(id);
+
+function say(t) { return Kids.speak(t, { rate: 0.85 }); }
+
+// ---------- settings ----------
+function paintSeg(id, val) {
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v == val));
+}
+function openSettings() { paintSeg('seg-mode', settings.mode); paintSeg('seg-max', settings.max); $('settings').classList.add('show'); }
+function closeSettings() { $('settings').classList.remove('show'); newRound(); }
+document.querySelectorAll('#seg-mode button').forEach(b => b.onclick = () => { settings.mode = b.dataset.v; localStorage.setItem('busMath.mode', settings.mode); paintSeg('seg-mode', settings.mode); });
+document.querySelectorAll('#seg-max button').forEach(b => b.onclick = () => { settings.max = +b.dataset.v; localStorage.setItem('busMath.max', settings.max); paintSeg('seg-max', settings.max); });
+
+// ---------- make an exercise ----------
+function makeRound() {
+  let op = settings.mode;
+  if (op === 'mix') op = Math.random() < 0.5 ? 'plus' : 'minus';
+  const max = settings.max;
+  if (op === 'plus') {
+    const small = Kids.rand(1, Math.min(5, max - 2));
+    const big = Kids.rand(Math.max(small, 2), max - small);
+    // Sometimes show the small number first, so Tommy learns to switch them
+    const smallFirst = Math.random() < 0.4 && small !== big;
+    return { op, a: smallFirst ? small : big, b: smallFirst ? big : small, big, small,
+             start: big, end: big + small, step: 1, swapped: smallFirst };
+  } else {
+    const a = Kids.rand(3, max);
+    const b = Kids.rand(1, Math.min(5, a - 1));
+    return { op, a, b, big: a, small: b, start: a, end: a - b, step: -1, swapped: false };
+  }
+}
+
+// ---------- drawing ----------
+function drawExercise(r, showAnswer) {
+  const sign = r.op === 'plus' ? '+' : '−';
+  $('exercise').innerHTML = `
+    <div class="card num1" id="c1">${r.a}</div>
+    <div class="card op">${sign}</div>
+    <div class="card num2" id="c2">${r.b}</div>
+    <div class="card eq">=</div>
+    <div class="card ans" id="cans">${showAnswer ? r.end : '?'}</div>`;
+}
+
+function drawRoad(r) {
+  lo = Math.max(0, Math.min(r.start, r.end) - 1);
+  hi = Math.max(r.start, r.end) + 1;
+  while (hi - lo + 1 < 7) { if (lo > 0) lo--; hi++; if (hi - lo + 1 < 7) hi++; }
+  const stops = $('stops');
+  stops.innerHTML = '';
+  for (let n = lo; n <= hi; n++) {
+    const s = document.createElement('div');
+    s.className = 'stop';
+    s.id = 'stop-' + n;
+    s.innerHTML = `<div class="sign">${n}</div>`;
+    stops.appendChild(s);
+  }
+}
+
+function stopCenter(n) {
+  const s = $('stop-' + n);
+  const wrap = $('road-wrap').getBoundingClientRect();
+  const r = s.getBoundingClientRect();
+  return r.left - wrap.left + r.width / 2;
+}
+
+function moveBusTo(n, instant) {
+  const bus = $('bus');
+  const x = stopCenter(n) - bus.offsetWidth / 2;
+  if (instant) { bus.style.transition = 'none'; $('speech').style.transition = 'none'; }
+  bus.style.left = x + 'px';
+  $('speech').style.left = (stopCenter(n) - $('speech').offsetWidth / 2) + 'px';
+  $('bus-num').textContent = n;
+  document.querySelectorAll('.stop').forEach(s => s.classList.remove('current'));
+  $('stop-' + n).classList.add('current');
+  if (instant) { bus.offsetHeight; bus.style.transition = ''; $('speech').style.transition = ''; }
+}
+
+function bubble(text) {
+  const sp = $('speech');
+  sp.textContent = text;
+  if (round) sp.style.left = (stopCenter(round.value) - sp.offsetWidth / 2) + 'px';
+  sp.classList.add('show');
+  clearTimeout(bubble.t);
+  bubble.t = setTimeout(() => sp.classList.remove('show'), 1400);
+}
+
+function addTrail(html, cls) {
+  const s = document.createElement('span');
+  s.className = cls;
+  s.innerHTML = html;
+  $('trail').appendChild(s);
+}
+
+function drawRiders(r) {
+  const box = $('riders');
+  box.innerHTML = '';
+  const animals = Kids.shuffle(ANIMALS).slice(0, r.small);
+  animals.forEach((a, i) => {
+    const d = document.createElement('div');
+    d.className = 'rider';
+    d.textContent = a;
+    d.onclick = (e) => { e.stopPropagation(); hop(); };
+    box.appendChild(d);
+  });
+  markNextRider();
+}
+function markNextRider() {
+  const riders = [...document.querySelectorAll('.rider:not(.gone):not(.gone-down)')];
+  document.querySelectorAll('.rider').forEach(x => x.classList.remove('next'));
+  if (riders[0]) riders[0].classList.add('next');
+}
+
+// ---------- round flow ----------
+async function newRound() {
+  Kids.stopSpeaking();
+  busy = true;
+  $('next-btn').classList.remove('show');
+  $('hand-hint').classList.remove('show');
+  $('trail').innerHTML = '';
+  $('riders-label').textContent = '';
+  $('riders').innerHTML = '';
+  round = makeRound();
+  const r = round;
+  r.value = r.start;
+  r.hopsLeft = r.small;
+
+  drawExercise(r, false);
+  drawRoad(r);
+  $('bus').classList.toggle('facing-left', r.op === 'minus');
+  moveBusTo(r.start, true);
+  document.querySelectorAll('.stop').forEach(s => s.classList.remove('visited', 'start'));
+
+  const opWord = r.op === 'plus' ? 'plus' : 'minus';
+  await say(`${r.a} ${opWord} ${r.b}`);
+  if (round !== r) return;
+
+  // Swap when the small number is first
+  if (r.swapped) {
+    $('c1').classList.add('kids-wiggle');
+    $('c2').classList.add('kids-wiggle', 'big');
+    await say(`${NUM_WORDS[r.b]} is bigger! Let's start with the big number.`);
+    if (round !== r) return;
+    const c1 = $('c1'), c2 = $('c2');
+    const dx = c2.getBoundingClientRect().left - c1.getBoundingClientRect().left;
+    Kids.sfx('whoosh');
+    c1.style.transform = `translate(${dx}px, 0)`;
+    c2.style.transform = `translate(${-dx}px, 0)`;
+    await Kids.wait(1000);
+    if (round !== r) return;
+    // redraw in the new order
+    drawExercise({ ...r, a: r.big, b: r.small }, false);
+    $('c1').classList.add('big');
+    await say(`${r.big} plus ${r.small}`);
+    if (round !== r) return;
+  } else {
+    $('c1').classList.add('big');
+  }
+
+  // Start at the big number – no need to count up to it!
+  $('stop-' + r.start).classList.add('start');
+  addTrail(r.start, 'start');
+  bubble(r.start);
+  Kids.sfx('beep');
+  if (r.op === 'plus') {
+    await say(`The bus is at ${r.start}. We don't count to ${r.start}. We start at ${r.start}!`);
+    if (round !== r) return;
+    $('riders-label').textContent = r.small === 1 ? '1 more friend gets on! 🚏' : `${r.small} more friends get on! 🚏`;
+    drawRiders(r);
+    await say(`Now ${r.small} more. Tap a friend!`);
+  } else {
+    await say(`The bus is at ${r.start}. ${r.small === 1 ? 'One friend gets' : r.small + ' friends get'} off. We count back!`);
+    if (round !== r) return;
+    $('riders-label').textContent = r.small === 1 ? '1 friend gets off! 👋' : `${r.small} friends get off! 👋`;
+    drawRiders(r);
+    await say(`Tap a friend!`);
+  }
+  if (round !== r) return;
+  busy = false;
+  $('hand-hint').classList.add('show');
+}
+
+async function hop() {
+  const r = round;
+  if (!r || busy || r.hopsLeft <= 0) return;
+  busy = true;
+  $('hand-hint').classList.remove('show');
+
+  const rider = document.querySelector('.rider:not(.gone):not(.gone-down)');
+  if (rider) rider.classList.add(r.op === 'plus' ? 'gone' : 'gone-down');
+  Kids.sfx('pop');
+
+  $('stop-' + r.value).classList.add('visited');
+  r.value += r.step;
+  r.hopsLeft--;
+  $('bus').classList.add('driving');
+  moveBusTo(r.value);
+  addTrail('→', 'arrow');
+  addTrail(r.value, 'hop');
+  bubble(r.value);
+  markNextRider();
+  await Promise.all([say(NUM_WORDS[r.value] || r.value), Kids.wait(700)]);
+  $('bus').classList.remove('driving');
+  if (round !== r) return;
+
+  if (r.hopsLeft === 0) {
+    await finish(r);
+  } else {
+    busy = false;
+  }
+}
+
+async function finish(r) {
+  $('stop-' + r.value).classList.add('visited');
+  $('cans').textContent = r.end;
+  $('cans').classList.add('kids-pop-in');
+  Kids.sfx('tada');
+  Kids.confetti(['⭐', '🚌', '🎉', '✨']);
+  const opWord = r.op === 'plus' ? 'plus' : 'minus';
+  await say(`${r.big} ${opWord} ${r.small} is ${r.end}! Great job Tommy!`);
+  if (round !== r) return;
+  $('next-btn').classList.add('show');
+  busy = false;
+}
+
+// Tap anywhere on the road / bus also works
+$('road-wrap').addEventListener('click', hop);
+$('riders').addEventListener('click', hop);
+window.addEventListener('resize', () => { if (round) moveBusTo(round.value, true); });
+
+Kids.startGate({ title: 'Bus Math', emoji: '🚌', color: 'linear-gradient(160deg,#ffd54f,#ff9800)', onStart: newRound });
+</script>
+</body>
+</html>

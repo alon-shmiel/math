@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Find the Bus!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kids.css">
+<style>
+  html, body { height: 100%; }
+  body {
+    overflow: hidden; color: #2c3e50; margin: 0;
+    background: linear-gradient(#7ec8ff, #d4efff);
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+  }
+  :root { --num: clamp(34px, min(9vw, 8vh), 72px); }
+
+  /* top: target sign (+ found buses) */
+  #header { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 84px 4px; }
+  @media (orientation: portrait) and (max-width: 700px) { #header { padding-top: 80px; padding-left: 10px; padding-right: 10px; } }
+  #target {
+    display: flex; align-items: center; gap: calc(var(--num) * 0.2);
+    background: #fff; border-radius: calc(var(--num) * 0.4); padding: 6px 18px 6px 12px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.12); cursor: pointer;
+    font-size: calc(var(--num) * 0.5); font-weight: 700; white-space: nowrap;
+  }
+  #target .stop { font-size: calc(var(--num) * 0.75); }
+  #target .num {
+    background: #111; color: #ffb300; font-family: 'Courier New', monospace; font-weight: 700;
+    font-size: var(--num); padding: 0 calc(var(--num) * 0.25); border-radius: 12px; min-width: 1.2em; text-align: center;
+    box-shadow: 0 0 14px rgba(255,179,0,.6);
+  }
+  #target.pulse { animation: kids-pulse .6s 2; }
+  #score { display: flex; gap: 2px; font-size: calc(var(--num) * 0.4); max-width: 90vw; flex-wrap: wrap; justify-content: center; min-height: 1.1em; }
+  #score span { animation: kids-pop-in .5s both; }
+  #level { position: fixed; top: 14px; right: 14px; z-index: 50; font-size: clamp(14px, 2.4vh, 22px); font-weight: 700; background: rgba(255,255,255,.8); border-radius: 14px; padding: 4px 12px; }
+
+  #city { flex: none; height: clamp(36px, 11vh, 120px); display: flex; align-items: flex-end; justify-content: space-around; font-size: clamp(30px, 10vh, 100px); line-height: 1; opacity: .9; pointer-events: none; overflow: hidden; }
+  #sidewalk { flex: none; height: clamp(10px, 2.5vh, 24px); background: #c9c3b8; border-bottom: 4px solid #a39d92; }
+
+  #street { flex: 1; min-height: 0; position: relative; background: #5a5d62; overflow: hidden; }
+  .lane { position: absolute; left: 0; right: 0; }
+  .lane-line { position: absolute; left: 0; right: 0; height: 8px; background: repeating-linear-gradient(90deg, #fff 0 50px, transparent 50px 100px); opacity: .85; }
+
+  .bus { position: absolute; left: 0; top: 0; cursor: pointer; will-change: transform; }
+  .bus svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .bus .inner { width: 100%; height: 100%; animation: bump .5s ease-in-out infinite; }
+  @keyframes bump { 50% { transform: translateY(-3px); } }
+  .bus.found .inner { animation: hop .6s ease-in-out 3; }
+  @keyframes hop { 50% { transform: translateY(-30px); } }
+  .bus.nope .inner { animation: kids-shake .45s; }
+</style>
+</head>
+<body>
+<button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
+<div id="level"></div>
+
+<div id="header">
+  <div id="target"><span class="stop">🚏</span><span>Find bus</span><span class="num" id="target-num">?</span></div>
+  <div id="score"></div>
+</div>
+
+<div id="city"><span>🏢</span><span>🏫</span><span>🏬</span><span>🌳</span><span>🏥</span><span>🏪</span></div>
+<div id="sidewalk"></div>
+<div id="street"></div>
+
+<script src="kids.js"></script>
+<script src="vehicles.js"></script>
+<script>
+const LEVELS = [
+  { name: '1 – 10',  min: 1,  max: 10, speed: 9.5 },
+  { name: '1 – 20',  min: 1,  max: 20, speed: 9 },
+  { name: '10 – 50', min: 10, max: 50, speed: 8.5 },
+  { name: '1 – 99',  min: 1,  max: 99, speed: 8 },
+];
+const PER_LEVEL = 5;
+const COLORS = ['yellow', 'green', 'blue', 'red'];
+
+const $ = id => document.getElementById(id);
+let level = Math.min(parseInt(localStorage.getItem('busHunt.level') || '0', 10), LEVELS.length - 1);
+let found = 0;          // found in this level
+let total = 0;          // found this game
+let target = 0;
+let buses = [];
+let lanes = [];
+let paused = true;
+let sinceTarget = 0;
+let uid = 0;
+
+function layout() {
+  const street = $('street');
+  street.innerHTML = '';
+  const h = street.clientHeight;
+  const nLanes = h > 520 ? 3 : 2;
+  const laneH = h / nLanes;
+  lanes = [];
+  for (let i = 0; i < nLanes; i++) {
+    const lane = document.createElement('div');
+    lane.className = 'lane';
+    lane.style.top = (i * laneH) + 'px';
+    lane.style.height = laneH + 'px';
+    street.appendChild(lane);
+    if (i > 0) {
+      const line = document.createElement('div');
+      line.className = 'lane-line';
+      line.style.top = (i * laneH - 4) + 'px';
+      street.appendChild(line);
+    }
+    lanes.push({ el: lane, h: laneH });
+  }
+  buses.forEach(b => b.el.remove());
+  buses = [];
+}
+
+function busSize(laneH) {
+  const h = Math.min(laneH * 0.88, 230, window.innerWidth * 0.62 * 360 / 600);
+  return { w: h * 600 / 360, h };
+}
+
+function makeNumber() {
+  const L = LEVELS[level];
+  sinceTarget++;
+  if (sinceTarget >= 3 || Math.random() < 0.3) { sinceTarget = 0; return target; }
+  // tricky look-alikes on higher levels: 14 ↔ 41, 13, 15
+  if (level >= 2 && target >= 10 && Math.random() < 0.5) {
+    const opts = [target + 1, target - 1, +String(target).split('').reverse().join('')]
+      .filter(n => n !== target && n >= L.min && n <= L.max);
+    if (opts.length) return Kids.pick(opts);
+  }
+  let n;
+  do { n = Kids.rand(L.min, L.max); } while (n === target);
+  return n;
+}
+
+function spawn() {
+  if (paused) return;
+  // pick a lane whose last bus has moved far enough
+  const free = lanes.map((l, i) => i).filter(i => {
+    const last = buses.filter(b => b.lane === i).sort((a, b) => a.x - b.x)[0];
+    return !last || last.x > last.w * 0.35;
+  });
+  if (!free.length) return;
+  const laneIdx = Kids.pick(free);
+  const lane = lanes[laneIdx];
+  const { w, h } = busSize(lane.h);
+  const number = makeNumber();
+  const el = document.createElement('div');
+  el.className = 'bus';
+  el.style.width = w + 'px';
+  el.style.height = h + 'px';
+  el.style.top = (parseFloat(lane.el.style.top) + (lane.h - h) / 2) + 'px';
+  el.innerHTML = `<div class="inner">${busSVG({ id: 'b' + (uid++), paint: Kids.pick(COLORS), number, bigDisplay: true })}</div>`;
+  $('street').appendChild(el);
+  const bus = { el, lane: laneIdx, x: -w, w, number, speed: (window.innerWidth + w) / LEVELS[level].speed, done: false };
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); tapBus(bus); });
+  buses.push(bus);
+}
+
+let lastT = performance.now();
+function frame(t) {
+  const dt = Math.min((t - lastT) / 1000, 0.05);
+  lastT = t;
+  buses.forEach(b => {
+    if (!paused || b.zoom) b.x += b.speed * dt * (b.zoom ? 4 : 1);
+    b.el.style.transform = `translateX(${b.x}px)`;
+  });
+  // remove buses that left the screen
+  buses = buses.filter(b => {
+    if (b.x > window.innerWidth + 20) { b.el.remove(); return false; }
+    return true;
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setInterval(spawn, 1700);
+
+function setTarget() {
+  const L = LEVELS[level];
+  let n;
+  do { n = Kids.rand(L.min, L.max); } while (n === target);
+  target = n;
+  sinceTarget = 1;
+  $('target-num').textContent = target;
+  $('target').classList.remove('pulse'); $('target').offsetHeight; $('target').classList.add('pulse');
+  $('level').textContent = '🚌 ' + L.name;
+  return Kids.speak(`Find bus number ${target}!`, { rate: 0.85 });
+}
+
+let busy = false;
+async function tapBus(bus) {
+  if (busy || bus.done) return;
+  if (bus.number === target) {
+    busy = true;
+    bus.done = true;
+    paused = true;
+    bus.el.classList.add('found');
+    Kids.sfx('beep');
+    Kids.confetti(['🚌', '⭐', '🎉']);
+    found++; total++;
+    $('score').innerHTML = `<span>🚌 × ${total}</span>`;
+    await Kids.speak(`Yes! Bus number ${target}! Beep beep!`, { rate: 0.85 });
+    bus.zoom = true;
+    Kids.sfx('whoosh');
+    if (total % 3 === 0) await Kids.speak(`You found ${total} buses!`, { rate: 0.85 });
+    if (found >= PER_LEVEL && level < LEVELS.length - 1) {
+      level++; found = 0;
+      localStorage.setItem('busHunt.level', level);
+      Kids.sfx('tada');
+      Kids.confetti(['⭐', '🌟', '🏆']);
+      await Kids.speak(`Wow! Bigger numbers now!`, { rate: 0.85 });
+    }
+    // clear the road for the next round
+    buses.forEach(b => { if (b !== bus) b.zoom = true; });
+    await Kids.wait(900);
+    paused = false;
+    busy = false;
+    setTarget();
+    spawn();
+  } else {
+    bus.el.classList.remove('nope'); bus.el.offsetHeight; bus.el.classList.add('nope');
+    Kids.sfx('wrong');
+    Kids.speak(`This is bus number ${bus.number}. We need bus ${target}!`, { rate: 0.9 });
+  }
+}
+
+$('target').onclick = () => Kids.speak(`Find bus number ${target}!`, { rate: 0.85 });
+window.addEventListener('resize', layout);
+
+layout();
+Kids.startGate({
+  title: 'Find the Bus!', emoji: '🚌', color: 'linear-gradient(160deg,#f7971e,#ffd200)',
+  onStart: () => { paused = false; setTarget(); spawn(); }   // pick the number first, then the buses come
+});
+</script>
+</body>
+</html>
