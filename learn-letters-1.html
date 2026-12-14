@@ -5,29 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Alphabet Vehicles</title>
 <link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="kids.css">
 <style>
 
 .mirror { transform: scaleX(-1); }
 
+html, body { height: 100%; }
+body { overflow: hidden; padding: 0; }
+#game-container {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+  height: calc(100vh - 90px); height: calc(100dvh - 90px);
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #game-container { height: calc(100vh - 30px); height: calc(100dvh - 30px); }
+  .spacer-top { display: none; }
+}
 .letter-display {
-  font-size: 100px;
+  font-size: clamp(56px, min(24vw, 17vh), 200px); line-height: 1.1;
   font-weight: bold;
   color: #1565c0;
   margin: 10px 0;
 }
 
 .vehicle-emoji {
-  font-size: 100px;
+  font-size: clamp(56px, min(26vw, 19vh), 220px); line-height: 1.1;
   margin: 10px;
   cursor: pointer;
   display: block;
 }
 
 .word-display {
-  font-size: 40px;
+  font-size: clamp(26px, min(8vw, 6.5vh), 64px);
   color: #2e7d32;
   font-weight: bold;
-  margin-bottom: 20px;
+  margin-bottom: 0;
 }
 
 .nav-container {
@@ -37,15 +48,16 @@
 }
 
 .btn-prev { background-color: black; color: white; }
+.nav-container .btn { font-size: clamp(24px, min(6vw, 5vh), 44px); padding: .45em 1.1em; border-radius: .5em; }
+
 .btn-next { background-color: black; color: white; }
 </style>
 </head>
 
 <body class="rtl" id="body-tag">
 
-<div id="topbar">
-  <button class="btn" onclick="location.href='index.html'">🔙</button>
-</div>
+<button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
+<div class="spacer-top" style="height:70px"></div>
 
 <div id="game-container">
   <div class="letter-display" id="letter">-</div>
@@ -59,6 +71,7 @@
   </div>
 </div>
 
+<script src="kids.js"></script>
 <script>
 const languages = {
   he: {
@@ -97,28 +110,28 @@ const languages = {
       { char: 'B b', w: 'Bus', e: '🚌' },
       { char: 'C c', w: 'Car', e: '🚗' },
       { char: 'D d', w: 'Dump Truck', e: '🚛' },
-      { char: 'E e', w: 'Engine (Train)', e: '🚂' },
+      { char: 'E e', w: 'Engine', e: '🚂' },
       { char: 'F f', w: 'Fire Truck', e: '🚒' },
-      { char: 'G g', w: 'Garbage Truck', e: '🚛🗑️' },      // no real garbage-truck emoji
+      { char: 'G g', w: 'Garbage Truck', e: '🗑️🚛' },
       { char: 'H h', w: 'Helicopter', e: '🚁' },
-      { char: 'I i', w: 'Icebreaker', e: '🚢❄️' },        // no dedicated icebreaker
+      { char: 'I i', w: 'Ice Cream Truck', e: '🍦🚚' },
       { char: 'J j', w: 'Jet', e: '✈️' },
       { char: 'K k', w: 'Kayak', e: '🛶' },
-      { char: 'L l', w: 'Lorry', e: '🚚' },
+      { char: 'L l', w: 'Limousine', e: '🚘' },
       { char: 'M m', w: 'Motorcycle', e: '🏍️' },
-      { char: 'N n', w: 'Noodle Truck', e: '🚚🍜' },
+      { char: 'N n', w: 'Night Bus', e: '🌙🚌' },
       { char: 'O o', w: 'Off-road Vehicle', e: '🚙' },
       { char: 'P p', w: 'Police Car', e: '🚓' },
-      { char: 'Q q', w: 'Quad Bike (ATV)', e: '🛺' },     // closest available
+      { char: 'Q q', w: 'Quad Bike', e: '🛺' },
       { char: 'R r', w: 'Rocket', e: '🚀' },
-      { char: 'S s', w: 'Submarine', e: '🤿' },            // no submarine emoji
+      { char: 'S s', w: 'School Bus', e: '🚌' },
       { char: 'T t', w: 'Tractor', e: '🚜' },
-      { char: 'U u', w: 'Unicycle', e: '🛞' },             // closest match
+      { char: 'U u', w: 'Underground Train', e: '🚇' },
       { char: 'V v', w: 'Van', e: '🚐' },
       { char: 'W w', w: 'Wheelchair', e: '🦽' },
-      { char: 'X x', w: 'Xebec', e: '⛵' },
+      { char: 'X x', w: 'X-ray Truck', e: '🩻🚚' },
       { char: 'Y y', w: 'Yacht', e: '🛥️' },
-      { char: 'Z z', w: 'Zeppelin', e: '🛸' }              // closest (no airship emoji)
+      { char: 'Z z', w: 'Zoo Train', e: '🦁🚂' }
     ]
   }
 };
@@ -155,30 +168,22 @@ function changeLetter(dir) {
   speakAll();
 }
 
-function speakAll() {
-  speechSynthesis.cancel();
-
+async function speakAll() {
   const item = config.data[index];
-  const voices = speechSynthesis.getVoices();
-  const voice = voices.find(v => v.lang.startsWith(currentLangKey));
-
-  const letterMsg = new SpeechSynthesisUtterance(item.char.split(' ')[0].toLowerCase());
-  letterMsg.lang = config.langCode;
-  if (voice) letterMsg.voice = voice;
-  letterMsg.rate = 0.9;
-
-  const wordMsg = new SpeechSynthesisUtterance(item.speakW || item.w);
-  wordMsg.lang = config.langCode;
-  if (voice) wordMsg.voice = voice;
-  wordMsg.rate = 0.8;
-
-  speechSynthesis.speak(letterMsg);
-  speechSynthesis.speak(wordMsg);
+  const emoji = document.getElementById('emoji');
+  emoji.classList.remove('kids-wiggle'); emoji.offsetHeight; emoji.classList.add('kids-wiggle');
+  const letter = item.char.split(' ')[0];
+  if (currentLangKey === 'en') {
+    await Kids.speak(letter + '.', { lang: config.langCode, rate: 0.8 });
+    await Kids.speak(`${letter} is for ${item.w.toLowerCase()}.`, { lang: config.langCode, rate: 0.8 });
+  } else {
+    await Kids.speak(letter, { lang: config.langCode, rate: 0.8 });
+    await Kids.speak(item.speakW || item.w, { lang: config.langCode, rate: 0.8 });
+  }
 }
 
 // Initial setup
 window.onload = init;
-speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
 </script>
 
 </body>

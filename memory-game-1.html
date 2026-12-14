@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="kids.css">
     <style>
         :root {
             --bg-color: #f0f9ff;
@@ -27,22 +28,25 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding-bottom: 50px;
+            padding: 12px 10px 0;
         }
 
         h1 { color: #2c3e50; margin: 10px 0; font-size: 2rem; text-align: center; }
 
         /* Controls Panel */
+        html, body { height: 100%; }
+        body { overflow: hidden; padding: 0; }
         .controls {
-            margin-bottom: 25px;
+            margin-bottom: 10px;
             background: white;
-            padding: 20px;
+            padding: 4px 16px;
             border-radius: 20px;
             box-shadow: 0 8px 15px rgba(0,0,0,0.05);
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
+            gap: 12px;
             align-items: center;
-            width: 100%;
+            width: auto;
             box-sizing: border-box;
         }
 
@@ -52,8 +56,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 20px;
-            margin: 15px 0;
+            gap: 14px;
+            margin: 4px 0;
         }
 
         .arrow-btn {
@@ -92,26 +96,26 @@
         /* Hide default arrows */
         input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-        #timer-hint { font-size: 0.9rem; color: #e67e22; height: 1.2em; font-weight: bold; }
+        #timer-hint { font-size: 1.2rem; width: 1.4em; height: 1.2em; }
 
         /* The Grid */
+        /* columns and card size are worked out in fitBoard() so all cards fit the screen */
         .game-board {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); 
-            gap: 12px;
-            width: 100%;
+            gap: 10px;
+            justify-content: center;
         }
 
         /* Card Styling */
         .card {
-            aspect-ratio: 1 / 1;
+            width: var(--card, 90px); height: var(--card, 90px); box-sizing: border-box;
             background-color: var(--primary);
             border-radius: 18px;
             cursor: pointer;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 45px;
+            font-size: var(--card-font, 45px);
             border: 4px solid var(--primary-dark);
             transition: transform 0.2s, background-color 0.3s;
             user-select: none;
@@ -140,21 +144,18 @@
             cursor: default;
         }
 
-        @media (max-width: 400px) {
-            .card { font-size: 35px; }
-            .arrow-btn { width: 55px; height: 55px; }
-        }
+        .arrow-btn { width: 54px; height: 54px; font-size: 28px; }
+        @media (max-width: 560px) { .game-container { padding-top: 78px; } }
     </style>
 </head>
 <body>
 
-    <div id="topbar">
-        <button class="btn-back" onclick="location.href='index.html'">🔙</button>
-    </div>
+    <button class="kids-back" onclick="location.href='index.html'" aria-label="Back">🏠</button>
+
 
     <div class="game-container">
         <div class="controls">
-            <label>Number of cards:</label>
+            <label>Cards:</label>
             <div class="nav-container">
                 <button class="arrow-btn" onclick="changeCount(-2)">-</button>
                 <input type="number" id="cardCount" value="6" min="2" max="18" step="2" readonly>
@@ -166,6 +167,7 @@
         <div id="board" class="game-board"></div>
     </div>
 
+    <script src="kids.js"></script>
     <script>
         const vehicles = ['🚒', '🚑', '🚓', '🚜', '🚌', '✈️', '🚁', '🚢', '🚀', '🚲', '🚕', '🚚', '🚂', '⛵', '🛸'];
         const vehicleNames = {
@@ -182,12 +184,13 @@
 
         // Voice Feedback
         function speak(text) {
-            window.speechSynthesis.cancel();
-            const msg = new SpeechSynthesisUtterance(text);
-            msg.rate = 1.0;
-            msg.pitch = 1.2;
-            window.speechSynthesis.speak(msg);
+            return Kids.speak(text, { rate: 0.95, pitch: 1.2 });
         }
+        const oneName = {
+            '🚒': 'fire truck', '🚑': 'ambulance', '🚓': 'police car', '🚜': 'tractor', '🚌': 'bus',
+            '✈️': 'airplane', '🚁': 'helicopter', '🚢': 'ship', '🚀': 'rocket', '🚲': 'bicycle',
+            '🚕': 'taxi', '🚚': 'truck', '🚂': 'train', '⛵': 'sailboat', '🛸': 'flying saucer'
+        };
 
         function changeCount(amount) {
             const input = document.getElementById('cardCount');
@@ -200,7 +203,7 @@
 
         function debouncedStart() {
             const hint = document.getElementById('timer-hint');
-            hint.innerText = "Game resets in 1s...";
+            hint.innerText = "⏳";
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(() => {
                 hint.innerText = "";
@@ -216,8 +219,8 @@
             flippedCards = [];
             matchedCount = 0;
 
-            const gameIcons = vehicles.slice(0, count / 2);
-            const cardList = [...gameIcons, ...gameIcons].sort(() => Math.random() - 0.5);
+            const gameIcons = Kids.shuffle(vehicles).slice(0, count / 2);
+            const cardList = Kids.shuffle([...gameIcons, ...gameIcons]);
 
             cardList.forEach(icon => {
                 const card = document.createElement('div');
@@ -226,13 +229,37 @@
                 card.innerHTML = `<span class="icon">${icon}</span>`;
                 card.onclick = () => flipCard(card);
                 board.appendChild(card);
-            }); 
+            });
+            fitBoard();
         }
+
+        // Pick the number of columns that gives the biggest cards that still fit on screen
+        function fitBoard() {
+            const board = document.getElementById('board');
+            const n = board.children.length;
+            if (!n) return;
+            const gap = 10;
+            const W = window.innerWidth - 24;
+            const H = window.innerHeight - board.getBoundingClientRect().top - 14;
+            let best = 0, bestCols = 1;
+            for (let cols = 1; cols <= n; cols++) {
+                const rows = Math.ceil(n / cols);
+                const size = Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows);
+                if (size > best) { best = size; bestCols = cols; }
+            }
+            best = Math.max(40, Math.min(best, 200));
+            board.style.gridTemplateColumns = `repeat(${bestCols}, ${best}px)`;
+            board.style.setProperty('--card', best + 'px');
+            board.style.setProperty('--card-font', (best * 0.55) + 'px');
+        }
+        window.addEventListener('resize', fitBoard);
 
         function flipCard(card) {
             if (flippedCards.length < 2 && !card.classList.contains('flipped') && !card.classList.contains('matched')) {
                 card.classList.add('flipped');
                 flippedCards.push(card);
+                Kids.sfx('tap');
+                if (flippedCards.length === 1) speak(oneName[card.dataset.icon] || '');
 
                 if (flippedCards.length === 2) {
                     checkMatch();
@@ -249,6 +276,7 @@
                 card2.classList.replace('flipped', 'matched');
                 
                 const name = vehicleNames[card1.dataset.icon] || "pair";
+                Kids.sfx('ding');
                 speak(`Great! You found the ${name}!`);
 
                 flippedCards = [];
@@ -256,10 +284,12 @@
                 
                 if (matchedCount >= target) {
                     setTimeout(() => {
+                        Kids.sfx('tada');
+                        Kids.confetti();
                         speak("Yay! You found them all! You won!");
                         setTimeout(() => {
                             startGame();
-                        }, 1000);
+                        }, 3000);
                     }, 600);
                 }
             } else {

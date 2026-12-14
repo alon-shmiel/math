@@ -1,0 +1,110 @@
+/* kids.css – shared look for Tommy's games */
+:root {
+  --kid-font: 'Fredoka', 'Arial Rounded MT Bold', 'Nunito', 'Segoe UI', sans-serif;
+}
+
+html, body { overscroll-behavior: none; }
+body {
+  font-family: var(--kid-font);
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Big round back button – easy for small fingers */
+.kids-back {
+  position: fixed;
+  top: 10px; left: 10px;
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  box-shadow: 0 5px 0 rgba(0,0,0,.15), 0 8px 18px rgba(0,0,0,.12);
+  font-size: 32px;
+  cursor: pointer;
+  z-index: 500;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+}
+.kids-back:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+
+.kids-round-btn {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  box-shadow: 0 5px 0 rgba(0,0,0,.15), 0 8px 18px rgba(0,0,0,.12);
+  font-size: 30px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+}
+.kids-round-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+
+/* Tap-to-start gate */
+.kids-gate {
+  position: fixed; inset: 0;
+  z-index: 1000;
+  background: linear-gradient(160deg, #6dd5fa, #2980b9);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 10px;
+  color: #fff;
+  cursor: pointer;
+  transition: opacity .35s, transform .35s;
+}
+.kids-gate-hide { opacity: 0; transform: scale(1.1); pointer-events: none; }
+.kids-gate-emoji { font-size: clamp(60px, min(28vw, 22vh), 160px); animation: kids-bounce 1.2s ease-in-out infinite; }
+.kids-gate-title { font-size: clamp(28px, min(9vw, 8vh), 64px); font-weight: 700; text-shadow: 0 4px 0 rgba(0,0,0,.15); text-align: center; padding: 0 20px; }
+.kids-gate-play {
+  margin-top: clamp(6px, 3vh, 24px);
+  width: clamp(84px, min(30vw, 20vh), 160px); height: clamp(84px, min(30vw, 20vh), 160px);
+  border-radius: 50%;
+  border: none;
+  font-size: clamp(40px, min(14vw, 9vh), 72px);
+  color: #fff;
+  background: #2ecc71;
+  box-shadow: 0 8px 0 #1e9e55, 0 14px 30px rgba(0,0,0,.25);
+  cursor: pointer;
+  animation: kids-pulse 1.4s ease-in-out infinite;
+  padding-left: 12px;
+}
+
+/* Confetti */
+.kids-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 900; overflow: hidden; }
+.kids-confetti span {
+  position: absolute; top: -60px;
+  animation: kids-fall 2.6s ease-in forwards;
+}
+
+@keyframes kids-fall {
+  to { transform: translateY(115vh) rotate(540deg); }
+}
+@keyframes kids-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-18px); }
+}
+@keyframes kids-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes kids-pop-in {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes kids-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+@keyframes kids-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
+}
+.kids-wiggle { animation: kids-wiggle .5s ease-in-out 2; }
+.kids-shake { animation: kids-shake .45s; }
+.kids-pop-in { animation: kids-pop-in .5s ease-out both; }

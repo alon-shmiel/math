@@ -1,6 +1,6 @@
 {
-  "short_name": "Kids Wonderland",
-  "name": "Kids Wonderland: Play & Learn",
+  "short_name": "Tommy's Games",
+  "name": "Tommy's Games: Play & Learn",
   "icons": [
     {
       "src": "icon.png",
@@ -15,6 +15,6 @@
   ],
   "start_url": "./index.html",
   "display": "standalone",
-  "theme_color": "#f0f4f8",
+  "theme_color": "#bfe9ff",
   "background_color": "#ffffff"
 }

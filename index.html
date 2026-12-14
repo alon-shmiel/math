@@ -3,107 +3,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Math Hands</title>
+    <title>Tommy's Games</title>
     <link rel="manifest" href="manifest.json">
-
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/math/sw.js');
-    });
-  }
-</script>
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="kids.css">
+    <script>
+      // relative path: works wherever the site is hosted (it used to be hard-coded to /math/)
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js').catch(() => {});
+        });
+      }
+    </script>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; text-align: center; background-color: #f0f4f8; margin: 0; padding: 10px; touch-action: manipulation; }
-      
+        body {
+            text-align: center;
+            margin: 0; padding: 10px 10px 40px;
+            touch-action: manipulation;
+            background: linear-gradient(#bfe9ff, #fff7e0);
+            min-height: 100vh;
+            color: #2c3e50;
+        }
+        h1 {
+            font-size: 46px; margin: 14px 0 0;
+            color: #fff;
+            text-shadow: 0 4px 0 #2c7fb8, 0 6px 10px rgba(0,0,0,.2);
+        }
+        h1 .wave { display: inline-block; animation: kids-wiggle 1s ease-in-out infinite; }
+        h2 {
+            font-size: 26px; margin: 26px 0 4px;
+            display: inline-block; padding: 4px 22px; border-radius: 30px;
+            background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.08);
+        }
         .games {
-    display: flex;
-    flex-wrap: wrap;      /* Allows items to move to the next row */
-    gap: 20px;            /* Adds spacing between the images */
-    justify-content: center; /* Centers the grid on the screen */
-    padding: 20px;
-}
-
-.game img {
-    width: 200px;         /* Set a consistent size for your images */
-    height: auto;
-    cursor: pointer;      /* Shows the hand icon on hover */
-    border-radius: 10px;  /* Optional: rounds the corners */
-    transition: transform 0.2s;
-    width: 128px;
-    height: 128px;
-    border-width: 4px;
-    border-style: solid;
-    /* border-color: black; */
-}
-
-.math img {
-    border-color: red;
-}
-
-.learn img {
-    border-color: orange;
-}
-
-.color img {
-    border-color: yellow;
-}
-
-.memory img {
-    border-color: green;
-}
-
-/*
-.game:nth-child(5) img {
-    border-color: blue;
-}
-
-.game:nth-child(6) img {
-    border-color: indigo;
-}
-
-.game:nth-child(7) img {
-    border-color: violet;
-} */
+            display: flex; flex-wrap: wrap; gap: 20px;
+            justify-content: center; padding: 14px;
+        }
+        .game {
+            position: relative;
+            border: none; padding: 0; background: none; cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            animation: kids-pop-in .5s both;
+        }
+        .game img {
+            width: clamp(120px, min(21vw, 22vh), 230px); height: clamp(120px, min(21vw, 22vh), 230px);
+            border-radius: 28px;
+            border: 6px solid #fff;
+            box-shadow: 0 7px 0 rgba(0,0,0,.12), 0 10px 20px rgba(0,0,0,.1);
+            transition: transform .15s;
+            display: block;
+            object-fit: cover;
+            background: #fff;
+        }
+        .game:active img { transform: scale(.94) translateY(4px); }
+        .game.new::after {
+            content: 'NEW'; position: absolute; top: -8px; right: -8px;
+            background: #e74c3c; color: #fff; font-weight: 700; font-size: 15px;
+            border-radius: 12px; padding: 3px 9px; box-shadow: 0 3px 0 #a93226;
+        }
+        .math img   { border-color: #ff6b6b; }
+        .english img{ border-color: #ffa94d; }
+        .color img  { border-color: #ffd43b; }
+        .play img   { border-color: #51cf66; }
+        @media (max-width: 420px) {
+            .game img { width: 40vw; height: 40vw; }
+            h1 { font-size: 34px; }
+            .games { gap: 14px; padding: 10px 4px; }
+        }
     </style>
 </head>
 <body>
-    <div id="overlay">
-        <div class="games">
-            <div class="game car-logos">
-                <img src="cars-logos.png" onclick="window.location.href = 'car-logos.html'"/>
-            </div>
-            <div class="game math">
-                <img src="math.png" onclick="window.location.href = 'counting-game-1.html'"/>
-            </div>
-            <div class="game learn">
-                <img src="learn-hebrew-letters-1.png" onclick="window.location.href = 'learn-letters-1.html'"/>
-            </div>
-            <div class="game learn">
-                <img src="learn-english-letters-1.png" onclick="window.location.href = 'learn-letters-1.html?lang=en'"/>
-            </div>
-            <div class="game color">
-                <img src="color-letters-alef-bet.png" onclick="window.location.href = 'color-letters-1.html?type=hebrew'"/>
-            </div>
-            <div class="game color">
-                <img src="color-ABC.png" onclick="window.location.href = 'color-letters-1.html?type=ABC'"/>
-            </div>
-            <div class="game color">
-                <img src="color-abc-lower.png" onclick="window.location.href = 'color-letters-1.html?type=abc'"/>
-            </div>
-            <div class="game color">
-                <img src="color-shapes.png" onclick="window.location.href = 'color-letters-1.html?type=shapes'"/>
-            </div>
-            <div class="game color">
-                <img src="color-123.png" onclick="window.location.href = 'color-letters-1.html?type=123'"/>
-            </div>
-            <div class="game color">
-                <img src="color-vehicles.png" onclick="window.location.href = 'color-letters-1.html?type=vehicles'"/>
-            </div>
-            <div class="game memory">
-                <img src="memory-game-1.png" onclick="window.location.href = 'memory-game-1.html'"/>
-            </div>
-        </div>
+    <h1><span class="wave">🚌</span> Tommy's Games <span class="wave">🦁</span></h1>
+
+    <h2>⭐ New</h2>
+    <div class="games">
+        <button class="game english new" data-href="zoo-story.html" data-say="Zoo story"><img src="thumb-zoo.svg" alt="Zoo story"></button>
+        <button class="game play new" data-href="car-wash.html" data-say="Car wash"><img src="thumb-carwash.svg" alt="Car wash"></button>
+        <button class="game math new" data-href="bus-math.html" data-say="Bus math"><img src="thumb-busmath.svg" alt="Bus math, plus and minus"></button>
+        <button class="game math new" data-href="bus-numbers.html" data-say="Find the bus"><img src="thumb-busnumbers.svg" alt="Find the bus number"></button>
     </div>
+
+    <h2>🔢 Numbers</h2>
+    <div class="games">
+        <button class="game math" data-href="counting-game-1.html" data-say="Count the fingers"><img src="math.png" alt="Counting"></button>
+        <button class="game color" data-href="color-letters-1.html?type=123" data-say="Color the numbers"><img src="color-123.png" alt="Color numbers"></button>
+    </div>
+
+    <h2>🔤 Letters</h2>
+    <div class="games">
+        <button class="game english" data-href="learn-letters-1.html?lang=en" data-say="A B C"><img src="learn-english-letters-1.png" alt="English letters"></button>
+        <button class="game english" data-href="learn-letters-1.html" data-say=""><img src="learn-hebrew-letters-1.png" alt="Hebrew letters"></button>
+        <button class="game play" data-href="car-logos.html" data-say="Car logos"><img src="cars-logos.png" alt="Car logos"></button>
+    </div>
+
+    <h2>🎨 Color &amp; Play</h2>
+    <div class="games">
+        <button class="game color" data-href="color-letters-1.html?type=vehicles" data-say="Color the vehicles"><img src="color-vehicles.png" alt="Color vehicles"></button>
+        <button class="game color" data-href="color-letters-1.html?type=shapes" data-say="Color the shapes"><img src="color-shapes.png" alt="Color shapes"></button>
+        <button class="game color" data-href="color-letters-1.html?type=ABC" data-say="Color big letters"><img src="color-ABC.png" alt="Color ABC"></button>
+        <button class="game color" data-href="color-letters-1.html?type=abc" data-say="Color small letters"><img src="color-abc-lower.png" alt="Color abc"></button>
+        <button class="game color" data-href="color-letters-1.html?type=hebrew" data-say=""><img src="color-letters-alef-bet.png" alt="Color Hebrew letters"></button>
+        <button class="game play" data-href="memory-game-1.html" data-say="Memory"><img src="memory-game-1.png" alt="Memory"></button>
+    </div>
+
+    <p style="margin-top:30px"><a href="sound-check.html" style="color:#7f8c8d;font-size:16px;text-decoration:none">🔊 Sound check (for grown-ups)</a></p>
+
+    <script src="kids.js"></script>
+    <script>
+        document.querySelectorAll('.game').forEach((g, i) => {
+            g.style.animationDelay = (i * 0.04) + 's';
+            g.addEventListener('click', () => {
+                Kids.sfx('pop');
+                setTimeout(() => { location.href = g.dataset.href; }, 180);
+            });
+        });
+    </script>
 </body>
 </html>
